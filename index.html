@@ -69,7 +69,7 @@
     import { loginUser } from "./js/auth.js";
     import { showToast } from "./js/utilities.js";
 
-    const settings = await loadWebsiteSettings();
+    const settings = await loadWebsiteSettings().catch(() => ({}));
     if (settings.loginWallpaperUrl) {
       document.getElementById("login-wallpaper").style.backgroundImage = `url('${settings.loginWallpaperUrl}')`;
     }
