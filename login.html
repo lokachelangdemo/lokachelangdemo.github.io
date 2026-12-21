@@ -119,6 +119,7 @@
           email: user.email || "",
           displayName: user.displayName || "Student",
           role: "student",
+          status: "active",
           createdAt: serverTimestamp()
         }, { merge: true });
       } else {
@@ -163,6 +164,7 @@
           email: cred.user.email || "",
           displayName: name,
           role: "student",
+          status: "active",
           targetExam: f.targetExam.value,
           preferences: { theme: localStorage.getItem("examcraft_theme") || "blue", density: "comfortable" },
           createdAt: serverTimestamp()
