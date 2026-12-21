@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — ExamCraft Academy</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/student.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Student Navigation">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item active">Dashboard</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <div class="nav-group-label">PRACTICE</div>
+      <a href="./practice.html?mode=all" class="nav-item">All Practice</a>
+      <a href="./practice.html?mode=subject" class="nav-item">Subject-wise Practice</a>
+      <a href="./practice.html?mode=category" class="nav-item">Category-wise Practice</a>
+      <a href="./practice.html?mode=ebook" class="nav-item">E-book-wise Practice</a>
+      <a href="./practice.html?difficulty=easy" class="nav-item">Easy Questions</a>
+      <a href="./practice.html?difficulty=easy-medium" class="nav-item">Easy-Medium Questions</a>
+      <a href="./practice.html?difficulty=medium" class="nav-item">Medium Questions</a>
+      <a href="./practice.html?difficulty=medium-hard" class="nav-item">Medium-Hard Questions</a>
+      <a href="./practice.html?difficulty=hard" class="nav-item">Hard Questions</a>
+      <a href="./practice.html?mode=incorrect" class="nav-item">Incorrect Questions</a>
+      <a href="./practice.html?mode=bookmarked" class="nav-item">Bookmarked Questions</a>
+      <a href="./practice.html?mode=attempted" class="nav-item">Previously Attempted</a>
+      <div class="nav-group-label">EXAMS &amp; ACCOUNT</div>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./profile.html" class="nav-item">Profile</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <span>Student</span> / <strong>Dashboard</strong>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <span class="pill" id="study-streak-pill">🔥 0d Streak</span>
+        <button type="button" id="notif-btn" class="btn-icon" aria-label="Notifications">
+          🔔 <span class="badge-dot" id="notif-count">0</span>
+        </button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Student avatar" data-user-avatar />
+            <span data-user-name>Student</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./profile.html">Profile</a>
+            <a href="./settings.html">Theme &amp; Preferences</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="announcement-banner" class="announcement-banner hidden"></div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card"><span>Tests Attempted</span><strong id="stu-tests">—</strong></div>
+        <div class="kpi-card"><span>Practice Sessions</span><strong id="stu-practice">—</strong></div>
+        <div class="kpi-card"><span>Average Score</span><strong id="stu-avg-score">—</strong></div>
+        <div class="kpi-card"><span>Highest Score</span><strong id="stu-high-score">—</strong></div>
+        <div class="kpi-card"><span>Overall Accuracy</span><strong id="stu-accuracy">—</strong></div>
+        <div class="kpi-card"><span>Questions Solved</span><strong id="stu-solved">—</strong></div>
+        <div class="kpi-card"><span>Correct / Incorrect</span><strong id="stu-ci">—</strong></div>
+        <div class="kpi-card"><span>E-books Done / Reading</span><strong id="stu-ebooks">—</strong></div>
+        <div class="kpi-card"><span>Current Rank</span><strong id="stu-rank">—</strong></div>
+      </section>
+
+      <section class="charts-grid mt-6">
+        <div class="card"><h3>Weekly Performance</h3><canvas id="chart-weekly"></canvas></div>
+        <div class="card"><h3>Monthly Performance</h3><canvas id="chart-monthly"></canvas></div>
+        <div class="card"><h3>Subject-wise Accuracy</h3><canvas id="chart-subject-acc"></canvas></div>
+        <div class="card"><h3>Difficulty-wise Performance</h3><canvas id="chart-diff-perf"></canvas></div>
+        <div class="card"><h3>Test Score History</h3><canvas id="chart-score-history"></canvas></div>
+        <div class="card"><h3>Study Activity</h3><canvas id="chart-study-activity"></canvas></div>
+      </section>
+
+      <section class="recommendations-grid mt-6">
+        <div class="card"><h3>Weak Subjects &amp; Categories</h3><div id="weak-topics-list"></div></div>
+        <div class="card"><h3>Recommended E-books &amp; Practice</h3><div id="recommended-study-list"></div></div>
+        <div class="card"><h3>Daily MCQ Challenge</h3><div id="daily-challenge-box"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { initStudentDashboard } from "../js/student-dashboard.js";
+
+    requireAuth({
+      allowedRoles: ["student", "admin"],
+      onReady: (user, profile, settings) => initStudentDashboard({ user, profile, settings })
+    });
+  </script>
+</body>
+</html>

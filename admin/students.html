@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Students — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item active">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Students</strong></nav></div>
+      <div class="topbar-right">
+        <button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Student Management</h1>
+          <p class="text-muted">View registered students, toggle account roles, and monitor attempt counts.</p>
+        </div>
+        <div class="header-actions">
+          <select id="student-role-filter" class="search-input">
+            <option value="">All Roles</option>
+            <option value="student">Student</option>
+            <option value="admin">Admin</option>
+          </select>
+          <input type="search" id="student-search" class="search-input" placeholder="Search name or email..." />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Email</th>
+                <th>Target Exam</th>
+                <th>Attempts</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { collection, doc, getDocs, updateDoc, deleteDoc, query, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { confirmDialog, escapeHTML, showToast } from "../js/utilities.js";
+
+    class AdminStudentsView {
+      constructor() {
+        this.users = [];
+        this.attemptCounts = new Map();
+      }
+
+      async init() {
+        await this.load();
+        document.getElementById("student-search")?.addEventListener("input", () => this.render());
+        document.getElementById("student-role-filter")?.addEventListener("change", () => this.render());
+        this.render();
+      }
+
+      async load() {
+        const [userSnap, attemptSnap] = await Promise.all([
+          getDocs(query(collection(db, "users"), limit(500))),
+          getDocs(query(collection(db, "attempts"), limit(1000)))
+        ]);
+        this.attemptCounts.clear();
+        attemptSnap.forEach((d) => {
+          const uid = d.data().uid;
+          if (uid) this.attemptCounts.set(uid, (this.attemptCounts.get(uid) || 0) + 1);
+        });
+        this.users = userSnap.docs.map((d) => ({ id: d.id, role: "student", ...d.data() }));
+      }
+
+      formatDate(ts) {
+        if (!ts) return "—";
+        const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+        return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+      }
+
+      async toggleRole(id) {
+        const u = this.users.find((x) => x.id === id);
+        if (!u) return;
+        const nextRole = u.role === "admin" ? "student" : "admin";
+        await updateDoc(doc(db, "users", id), { role: nextRole, updatedAt: serverTimestamp() });
+        showToast(`Role updated to ${nextRole}.`, "success");
+        await this.load();
+        this.render();
+      }
+
+      async removeUser(id) {
+        const u = this.users.find((x) => x.id === id);
+        const ok = await confirmDialog({
+          title: "Delete User Profile?",
+          message: `Remove Firestore profile for "${u?.displayName || u?.email || id}"?`,
+          confirmText: "Delete",
+          danger: true
+        });
+        if (!ok) return;
+        await deleteDoc(doc(db, "users", id));
+        showToast("User profile deleted.", "success");
+        await this.load();
+        this.render();
+      }
+
+      render() {
+        const tbody = document.getElementById("students-tbody");
+        if (!tbody) return;
+        const q = (document.getElementById("student-search")?.value || "").trim().toLowerCase();
+        const roleFilter = document.getElementById("student-role-filter")?.value || "";
+
+        const rows = this.users.filter((u) => {
+          if (roleFilter && (u.role || "student") !== roleFilter) return false;
+          if (q && !`${u.displayName || ""} ${u.email || ""} ${u.targetExam || ""}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        tbody.innerHTML = rows.length
+          ? rows.map((u) => `
+              <tr>
+                <td><strong>${escapeHTML(u.displayName || "Student")}</strong></td>
+                <td>${escapeHTML(u.email || "—")}</td>
+                <td><span class="badge">${escapeHTML(u.targetExam || "General")}</span></td>
+                <td>${this.attemptCounts.get(u.id) || 0}</td>
+                <td><span class="badge ${u.role === "admin" ? "status-active" : ""}">${escapeHTML(u.role || "student")}</span></td>
+                <td>${this.formatDate(u.createdAt)}</td>
+                <td class="actions-cell">
+                  <button type="button" class="btn btn-ghost btn-sm role-btn" data-id="${escapeHTML(u.id)}">Make ${u.role === "admin" ? "Student" : "Admin"}</button>
+                  <button type="button" class="btn btn-danger btn-sm del-btn" data-id="${escapeHTML(u.id)}">Delete</button>
+                </td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="7" class="text-muted">No users found.</td></tr>`;
+
+        tbody.querySelectorAll(".role-btn").forEach((b) => b.addEventListener("click", () => this.toggleRole(b.dataset.id)));
+        tbody.querySelectorAll(".del-btn").forEach((b) => b.addEventListener("click", () => this.removeUser(b.dataset.id)));
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new AdminStudentsView().init();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subjects — ExamCraft</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/student.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./subjects.html" class="nav-item active">Subjects</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./practice.html" class="nav-item">Practice</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Student</span> / <strong>Subjects</strong></nav></div>
+      <div class="topbar-right">
+        <button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Student</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./profile.html">My Profile</a>
+            <a href="./settings.html">Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Subjects</h1>
+          <p class="text-muted">Browse enabled subjects, see category/e-book/MCQ counts, and start practice.</p>
+        </div>
+        <input type="search" id="student-subject-search" class="search-input" placeholder="Search subjects..." />
+      </section>
+
+      <section id="student-subjects-grid" class="card-grid"></section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { SubjectsController } from "../js/subjects.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    requireAuth({
+      allowedRoles: ["student", "admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "student" }).init();
+        await new SubjectsController({ mode: "student" }).init();
+      }
+    });
+  </script>
+</body>
+</html>
