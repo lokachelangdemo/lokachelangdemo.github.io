@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subjects — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item active">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Subjects</strong></nav></div>
+      <div class="topbar-right">
+        <button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Subject Management</h1>
+          <p class="text-muted">Create subjects, customize order, upload icons/covers, and track counts.</p>
+        </div>
+        <input type="search" id="subject-search" class="search-input" placeholder="Search subjects..." />
+      </section>
+
+      <section class="card">
+        <h3>Add / Edit Subject</h3>
+        <form id="subject-form">
+          <div class="form-grid-2">
+            <div class="form-group"><label for="subj-name">Name *</label><input id="subj-name" name="name" required placeholder="Mathematics" /></div>
+            <div class="form-group"><label for="subj-code">Code</label><input id="subj-code" name="code" placeholder="MATH" /></div>
+            <div class="form-group"><label for="subj-order">Display Order</label><input id="subj-order" name="order" type="number" min="1" value="1" /></div>
+            <div class="form-group"><label for="subj-icon">Icon Image</label><input id="subj-icon" name="icon" type="file" accept="image/*" /></div>
+            <div class="form-group"><label for="subj-image">Cover Image</label><input id="subj-image" name="image" type="file" accept="image/*" /></div>
+            <div class="form-group"><label class="checkbox-label mt-4"><input type="checkbox" name="enabled" checked /> Enabled</label></div>
+          </div>
+          <div class="form-group"><label for="subj-desc">Description</label><textarea id="subj-desc" name="description" rows="2"></textarea></div>
+          <div class="header-actions">
+            <button type="submit" class="btn btn-primary">Save Subject</button>
+            <button type="button" id="subject-cancel-edit" class="btn btn-secondary hidden">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card mt-6">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Order</th><th>Subject</th><th>Categories</th><th>E-books</th><th>MCQs</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="subjects-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { SubjectsController } from "../js/subjects.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new SubjectsController({ mode: "admin" }).init();
+      }
+    });
+  </script>
+</body>
+</html>

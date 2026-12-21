@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item active">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Settings</strong></nav></div>
+      <div class="topbar-right">
+        <button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Platform Settings</h1>
+          <p class="text-muted">Manage site branding, default theme, and exam defaults stored in Firestore.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <form id="settings-form">
+          <div class="form-grid-2">
+            <div class="form-group"><label for="set-site-name">Site Name</label><input id="set-site-name" name="siteName" value="ExamCraft" /></div>
+            <div class="form-group">
+              <label for="set-theme">Default Theme</label>
+              <select id="set-theme" name="defaultTheme">
+                <option value="blue">Ocean Blue</option>
+                <option value="emerald">Emerald</option>
+                <option value="amber">Amber</option>
+                <option value="slate">Slate Dark</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="set-neg">Default Negative Marks</label><input id="set-neg" name="defaultNegativeMarks" type="number" step="0.01" min="0" value="0.25" /></div>
+            <div class="form-group"><label for="set-support">Support Email</label><input id="set-support" name="supportEmail" type="email" /></div>
+          </div>
+          <div class="header-actions mt-4">
+            <label class="checkbox-label"><input type="checkbox" name="allowRegistrations" checked /> Allow new student registrations</label>
+            <label class="checkbox-label"><input type="checkbox" name="maintenanceMode" /> Maintenance mode</label>
+          </div>
+          <div class="header-actions mt-6">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { showToast } from "../js/utilities.js";
+
+    const ref = doc(db, "settings", "platform");
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        const form = document.getElementById("settings-form");
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const d = snap.data();
+          form.elements.siteName.value = d.siteName || "ExamCraft";
+          form.elements.defaultTheme.value = d.defaultTheme || "blue";
+          form.elements.defaultNegativeMarks.value = d.defaultNegativeMarks ?? 0.25;
+          form.elements.supportEmail.value = d.supportEmail || "";
+          form.elements.allowRegistrations.checked = d.allowRegistrations !== false;
+          form.elements.maintenanceMode.checked = Boolean(d.maintenanceMode);
+          if (d.defaultTheme) document.documentElement.dataset.theme = d.defaultTheme;
+        }
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget.elements;
+          const defaultTheme = f.defaultTheme.value;
+          await setDoc(ref, {
+            siteName: f.siteName.value.trim() || "ExamCraft",
+            defaultTheme,
+            defaultNegativeMarks: Number(f.defaultNegativeMarks.value || 0),
+            supportEmail: f.supportEmail.value.trim(),
+            allowRegistrations: Boolean(f.allowRegistrations.checked),
+            registrationEnabled: Boolean(f.allowRegistrations.checked),
+            maintenanceMode: Boolean(f.maintenanceMode.checked),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          document.documentElement.dataset.theme = defaultTheme;
+          localStorage.setItem("examcraft_theme", defaultTheme);
+          showToast("Platform settings saved.", "success");
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCQs — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item active">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>MCQs</strong></nav></div>
+      <div class="topbar-right">
+        <button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>MCQ Bank</h1>
+          <p class="text-muted">Create, edit, filter, and link multiple-choice questions to subjects, categories, and e-books.</p>
+        </div>
+        <div class="header-actions">
+          <select id="mcq-filter-subject" class="search-input"></select>
+          <select id="mcq-filter-difficulty" class="search-input">
+            <option value="">All Difficulties</option>
+            <option value="easy">Easy</option>
+            <option value="easy-medium">Easy-Medium</option>
+            <option value="medium">Medium</option>
+            <option value="medium-hard">Medium-Hard</option>
+            <option value="hard">Hard</option>
+          </select>
+          <input type="search" id="mcq-search" class="search-input" placeholder="Search questions..." />
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Add / Edit MCQ</h3>
+        <form id="mcq-form">
+          <div class="form-grid-2">
+            <div class="form-group"><label for="mcq-subject">Subject *</label><select id="mcq-subject" name="subjectId" required></select></div>
+            <div class="form-group"><label for="mcq-category">Category</label><select id="mcq-category" name="categoryId"></select></div>
+            <div class="form-group"><label for="mcq-ebook">Linked E-book</label><select id="mcq-ebook" name="ebookId"></select></div>
+            <div class="form-group">
+              <label for="mcq-diff">Difficulty</label>
+              <select id="mcq-diff" name="difficulty">
+                <option value="easy">Easy</option>
+                <option value="easy-medium">Easy-Medium</option>
+                <option value="medium" selected>Medium</option>
+                <option value="medium-hard">Medium-Hard</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group"><label for="mcq-q">Question *</label><textarea id="mcq-q" name="question" rows="2" required></textarea></div>
+          <div class="form-grid-2">
+            <div class="form-group"><label for="mcq-a">Option A *</label><input id="mcq-a" name="optionA" required /></div>
+            <div class="form-group"><label for="mcq-b">Option B *</label><input id="mcq-b" name="optionB" required /></div>
+            <div class="form-group"><label for="mcq-c">Option C *</label><input id="mcq-c" name="optionC" required /></div>
+            <div class="form-group"><label for="mcq-d">Option D *</label><input id="mcq-d" name="optionD" required /></div>
+            <div class="form-group">
+              <label for="mcq-ans">Correct Option *</label>
+              <select id="mcq-ans" name="correctOption">
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mcq-status">Status</label>
+              <select id="mcq-status" name="status">
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group"><label for="mcq-exp">Explanation</label><textarea id="mcq-exp" name="explanation" rows="2"></textarea></div>
+          <div class="header-actions">
+            <button type="submit" class="btn btn-primary">Save MCQ</button>
+            <button type="button" id="mcq-cancel-edit" class="btn btn-secondary hidden">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card mt-6">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Question</th><th>Subject</th><th>Difficulty</th><th>Answer</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="mcqs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { confirmDialog, escapeHTML, showToast } from "../js/utilities.js";
+
+    class AdminMcqsView {
+      constructor() {
+        this.subjects = new Map();
+        this.categories = new Map();
+        this.ebooks = new Map();
+        this.mcqs = [];
+        this.editingId = null;
+      }
+
+      async init() {
+        await this.load();
+        this.populateSelects();
+        this.bindEvents();
+        this.render();
+      }
+
+      async load() {
+        const [sSnap, cSnap, eSnap, mSnap] = await Promise.all([
+          getDocs(query(collection(db, "subjects"), limit(200))),
+          getDocs(query(collection(db, "categories"), limit(400))),
+          getDocs(query(collection(db, "ebooks"), limit(300))),
+          getDocs(query(collection(db, "mcqs"), limit(1000)))
+        ]);
+        this.subjects = new Map(sSnap.docs.map((d) => [d.id, d.data().name || d.id]));
+        this.categories = new Map(cSnap.docs.map((d) => [d.id, d.data().name || d.id]));
+        this.ebooks = new Map(eSnap.docs.map((d) => [d.id, d.data().title || d.id]));
+        this.mcqs = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
+
+      populateSelects() {
+        const toOpts = (map, placeholder) => `<option value="">${placeholder}</option>`
+          + [...map.entries()].map(([id, name]) => `<option value="${escapeHTML(id)}">${escapeHTML(name)}</option>`).join("");
+        document.getElementById("mcq-subject").innerHTML = toOpts(this.subjects, "Select Subject");
+        document.getElementById("mcq-filter-subject").innerHTML = toOpts(this.subjects, "All Subjects");
+        document.getElementById("mcq-category").innerHTML = toOpts(this.categories, "None");
+        document.getElementById("mcq-ebook").innerHTML = toOpts(this.ebooks, "None");
+      }
+
+      bindEvents() {
+        document.getElementById("mcq-form")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          await this.save(e.currentTarget);
+        });
+        document.getElementById("mcq-cancel-edit")?.addEventListener("click", () => this.resetForm());
+        document.getElementById("mcq-filter-subject")?.addEventListener("change", () => this.render());
+        document.getElementById("mcq-filter-difficulty")?.addEventListener("change", () => this.render());
+        document.getElementById("mcq-search")?.addEventListener("input", () => this.render());
+      }
+
+      resetForm() {
+        this.editingId = null;
+        document.getElementById("mcq-form")?.reset();
+        document.getElementById("mcq-cancel-edit")?.classList.add("hidden");
+      }
+
+      startEdit(id) {
+        const m = this.mcqs.find((x) => x.id === id);
+        const f = document.getElementById("mcq-form")?.elements;
+        if (!m || !f) return;
+        this.editingId = id;
+        const opts = Array.isArray(m.options) ? m.options : [];
+        f.subjectId.value = m.subjectId || "";
+        f.categoryId.value = m.categoryId || "";
+        f.ebookId.value = m.ebookId || "";
+        f.difficulty.value = m.difficulty || "medium";
+        f.question.value = m.question || "";
+        f.optionA.value = opts[0] || "";
+        f.optionB.value = opts[1] || "";
+        f.optionC.value = opts[2] || "";
+        f.optionD.value = opts[3] || "";
+        f.correctOption.value = m.correctOption || "A";
+        f.status.value = m.status || "published";
+        f.explanation.value = m.explanation || "";
+        document.getElementById("mcq-cancel-edit")?.classList.remove("hidden");
+      }
+
+      async save(form) {
+        const f = form.elements;
+        const question = f.question.value.trim();
+        if (!question) return showToast("Question text is required.", "warning");
+        const id = this.editingId || doc(collection(db, "mcqs")).id;
+        const payload = {
+          subjectId: f.subjectId.value,
+          categoryId: f.categoryId.value || "",
+          ebookId: f.ebookId.value || "",
+          difficulty: f.difficulty.value,
+          question,
+          options: [f.optionA.value.trim(), f.optionB.value.trim(), f.optionC.value.trim(), f.optionD.value.trim()],
+          correctOption: f.correctOption.value,
+          status: f.status.value,
+          explanation: f.explanation.value.trim(),
+          updatedAt: serverTimestamp()
+        };
+        if (!this.editingId) payload.createdAt = serverTimestamp();
+        await setDoc(doc(db, "mcqs", id), payload, { merge: true });
+        showToast(this.editingId ? "MCQ updated." : "MCQ added.", "success");
+        this.resetForm();
+        await this.load();
+        this.render();
+      }
+
+      async toggleStatus(id) {
+        const m = this.mcqs.find((x) => x.id === id);
+        if (!m) return;
+        const next = m.status === "published" ? "draft" : "published";
+        await updateDoc(doc(db, "mcqs", id), { status: next, updatedAt: serverTimestamp() });
+        await this.load();
+        this.render();
+      }
+
+      async del(id) {
+        const ok = await confirmDialog({ title: "Delete MCQ?", message: "This permanently removes the question.", confirmText: "Delete", danger: true });
+        if (!ok) return;
+        await deleteDoc(doc(db, "mcqs", id));
+        showToast("MCQ deleted.", "success");
+        await this.load();
+        this.render();
+      }
+
+      render() {
+        const tbody = document.getElementById("mcqs-tbody");
+        if (!tbody) return;
+        const sFilter = document.getElementById("mcq-filter-subject")?.value || "";
+        const dFilter = document.getElementById("mcq-filter-difficulty")?.value || "";
+        const q = (document.getElementById("mcq-search")?.value || "").trim().toLowerCase();
+
+        const rows = this.mcqs.filter((m) => {
+          if (sFilter && m.subjectId !== sFilter) return false;
+          if (dFilter && (m.difficulty || "medium") !== dFilter) return false;
+          if (q && !`${m.question || ""} ${(m.options || []).join(" ")}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        tbody.innerHTML = rows.length
+          ? rows.map((m) => `
+              <tr>
+                <td>${escapeHTML((m.question || "").slice(0, 120))}</td>
+                <td>${escapeHTML(this.subjects.get(m.subjectId) || "—")}</td>
+                <td><span class="badge">${escapeHTML(m.difficulty || "medium")}</span></td>
+                <td>${escapeHTML(m.correctOption || "—")}</td>
+                <td><span class="badge ${m.status === "published" ? "status-active" : "status-inactive"}">${escapeHTML(m.status || "draft")}</span></td>
+                <td class="actions-cell">
+                  <button type="button" class="btn btn-ghost btn-sm edit-btn" data-id="${escapeHTML(m.id)}">Edit</button>
+                  <button type="button" class="btn btn-ghost btn-sm status-btn" data-id="${escapeHTML(m.id)}">${m.status === "published" ? "Unpublish" : "Publish"}</button>
+                  <button type="button" class="btn btn-danger btn-sm del-btn" data-id="${escapeHTML(m.id)}">Delete</button>
+                </td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="text-muted">No MCQs found.</td></tr>`;
+
+        tbody.querySelectorAll(".edit-btn").forEach((b) => b.addEventListener("click", () => this.startEdit(b.dataset.id)));
+        tbody.querySelectorAll(".status-btn").forEach((b) => b.addEventListener("click", () => this.toggleStatus(b.dataset.id)));
+        tbody.querySelectorAll(".del-btn").forEach((b) => b.addEventListener("click", () => this.del(b.dataset.id)));
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new AdminMcqsView().init();
+      }
+    });
+  </script>
+</body>
+</html>
