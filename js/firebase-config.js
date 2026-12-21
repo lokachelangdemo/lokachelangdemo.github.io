@@ -12,7 +12,7 @@ import {
 import { getStorage } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyAyBFnxao7vTRoQhqRsGxIYUO8DhxEWg",
+  apiKey: "AIzaSyAyBFnxao7vTRoQhqRsGxIYUuDO8RhxEWg",
   authDomain: "lo-kachelang.firebaseapp.com",
   projectId: "lo-kachelang",
   storageBucket: "lo-kachelang.firebasestorage.app",
