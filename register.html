@@ -74,7 +74,7 @@
     import { registerStudent } from "./js/auth.js";
     import { showToast } from "./js/utilities.js";
 
-    const settings = await loadWebsiteSettings();
+    const settings = await loadWebsiteSettings().catch(() => ({}));
     if (settings.registrationEnabled === false) {
       document.getElementById("registration-closed-banner").classList.remove("hidden");
       document.getElementById("register-submit").disabled = true;
