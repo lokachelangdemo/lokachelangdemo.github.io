@@ -1,4 +1,4 @@
-import { auth, db, storage, applyAuthPersistence, getBasePath } from "./firebase-config.js";
+import { auth, db, applyAuthPersistence, getBasePath } from "./firebase-config.js";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -16,9 +16,18 @@ import {
   serverTimestamp,
   addDoc
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
-import { compressImageFile, showToast } from "./utilities.js";
+import { showToast } from "./utilities.js";
 import { loadWebsiteSettings } from "./guards.js";
+
+async function smallPhoto(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 300 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
 
 export async function loginUser({ identifier, password, remember = true }) {
   await applyAuthPersistence(remember);
@@ -33,16 +42,27 @@ export async function loginUser({ identifier, password, remember = true }) {
 
   const cred = await signInWithEmailAndPassword(auth, email, password);
   const userSnap = await getDoc(doc(db, "users", cred.user.uid));
-  if (!userSnap.exists()) throw new Error("Account profile is missing.");
-  const userData = userSnap.data();
-  if (userData.status !== "active") throw new Error("Your account is deactivated. Contact your administrator.");
+  let userData = userSnap.data();
+  if (!userSnap.exists()) {
+    // Repair accounts left half-created by a failed registration
+    userData = {
+      uid: cred.user.uid,
+      name: cred.user.displayName || "Student",
+      email: cred.user.email,
+      role: "student",
+      status: "active",
+      createdAt: serverTimestamp()
+    };
+    await setDoc(doc(db, "users", cred.user.uid), userData);
+  }
+  if (userData.status && userData.status !== "active") throw new Error("Your account is deactivated. Contact your administrator.");
 
   const base = getBasePath();
   window.location.replace(userData.role === "admin" ? `${base}admin/dashboard.html` : `${base}student/dashboard.html`);
 }
 
 export async function registerStudent(formData) {
-  const settings = await loadWebsiteSettings();
+  const settings = await loadWebsiteSettings().catch(() => ({}));
   if (settings.registrationEnabled === false) {
     throw new Error("New student registration is currently closed by the administrator.");
   }
@@ -53,14 +73,12 @@ export async function registerStudent(formData) {
   const cred = await createUserWithEmailAndPassword(auth, formData.email.trim(), formData.password);
   let photoURL = "";
 
+  // Photo is kept small inside Firestore, so no paid Storage plan is needed
   if (formData.photoFile) {
-    const compressed = await compressImageFile(formData.photoFile, 400, 0.75);
-    const storageRef = ref(storage, `avatars/${cred.user.uid}.jpg`);
-    await uploadBytes(storageRef, compressed);
-    photoURL = await getDownloadURL(storageRef);
+    photoURL = await smallPhoto(formData.photoFile).catch(() => "");
   }
 
-  await updateProfile(cred.user, { displayName: formData.name.trim(), photoURL });
+  await updateProfile(cred.user, { displayName: formData.name.trim() });
 
   const studentCode = `STU-${Date.now().toString().slice(-6)}`;
   const userDoc = {
