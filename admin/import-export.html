@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel Import / Export — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item active">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Excel Import / Export</strong></nav></div>
+      <div class="topbar-right">
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>MCQ Excel Import & Export</h1>
+          <p class="text-muted">Download templates, validate uploaded spreadsheets, fix invalid rows inline, and batch-import to Firestore.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="download-template-btn" class="btn btn-secondary">Download Sample Template (.xlsx)</button>
+          <button type="button" id="export-mcqs-btn" class="btn btn-ghost">Export Current MCQs</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Upload Spreadsheet</h3>
+        <div class="form-row">
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" />
+          <button type="button" id="revalidate-btn" class="btn btn-secondary" disabled>Re-Validate Rows</button>
+          <button type="button" id="import-valid-btn" class="btn btn-primary" disabled>Import Valid Rows (0)</button>
+        </div>
+        <div class="meta-row mt-4" id="import-summary">
+          <span>Total Rows: <strong>0</strong></span>
+          <span>Valid: <strong id="valid-count">0</strong></span>
+          <span>Invalid: <strong id="invalid-count">0</strong></span>
+        </div>
+      </section>
+
+      <section class="card mt-6">
+        <div class="form-row between">
+          <h3>Validation Error Log</h3>
+          <small class="text-muted">Rows listed below have missing or malformed fields.</small>
+        </div>
+        <div class="table-wrap mt-2">
+          <table class="data-table">
+            <thead>
+              <tr><th>Row #</th><th>Question Preview</th><th>Issues</th></tr>
+            </thead>
+            <tbody id="validation-errors-tbody">
+              <tr><td colspan="3" class="text-muted">Upload an .xlsx, .xls, or .csv file to inspect validation errors.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card mt-6">
+        <div class="form-row between">
+          <h3>Inline Row Editor (Edit Cells & Re-Validate)</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="show-only-invalid" checked /> Show only invalid rows
+          </label>
+        </div>
+        <div class="table-wrap mt-2">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Subject ID</th>
+                <th>Category ID</th>
+                <th>Question</th>
+                <th>Option A</th>
+                <th>Option B</th>
+                <th>Option C</th>
+                <th>Option D</th>
+                <th>Correct (A-D)</th>
+                <th>Difficulty</th>
+                <th>Status</th>
+                <th>Remove</th>
+              </tr>
+            </thead>
+            <tbody id="import-rows-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { collection, doc, getDocs, writeBatch, query, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { escapeHTML, showToast } from "../js/utilities.js";
+
+    const VALID_DIFFS = new Set(["easy", "easy-medium", "medium", "medium-hard", "hard"]);
+    const VALID_ANSWERS = new Set(["A", "B", "C", "D"]);
+
+    class ImportExportUI {
+      constructor() {
+        this.rows = [];
+        this.errorsByRow = new Map();
+      }
+
+      async init() {
+        const [sSnap, cSnap] = await Promise.all([
+          getDocs(query(collection(db, "subjects"), limit(300))),
+          getDocs(query(collection(db, "categories"), limit(500)))
+        ]);
+        this.subjectIds = new Set(sSnap.docs.map((d) => d.id));
+        this.categoryIds = new Set(cSnap.docs.map((d) => d.id));
+        this.sampleSubject = sSnap.docs[0]?.id || "subject-id";
+        this.bindEvents();
+        this.renderAll();
+      }
+
+      bindEvents() {
+        document.getElementById("download-template-btn")?.addEventListener("click", () => this.downloadTemplate());
+        document.getElementById("export-mcqs-btn")?.addEventListener("click", () => this.exportCurrentMcqs());
+        document.getElementById("excel-file-input")?.addEventListener("change", (e) => this.handleFile(e.target.files?.[0]));
+        document.getElementById("revalidate-btn")?.addEventListener("click", () => {
+          this.validateAll();
+          this.renderAll();
+          showToast("Re-validated spreadsheet rows.", "info");
+        });
+        document.getElementById("show-only-invalid")?.addEventListener("change", () => this.renderRowsTable());
+        document.getElementById("import-valid-btn")?.addEventListener("click", () => this.importValidRows());
+      }
+
+      downloadTemplate() {
+        if (!window.XLSX) return showToast("XLSX library not loaded.", "error");
+        const sample = [{
+          subjectId: this.sampleSubject,
+          categoryId: "",
+          question: "What is 25% of 480?",
+          optionA: "100",
+          optionB: "120",
+          optionC: "140",
+          optionD: "160",
+          correctOption: "B",
+          difficulty: "easy",
+          explanation: "0.25 * 480 = 120",
+          ebookId: ""
+        }];
+        const ws = XLSX.utils.json_to_sheet(sample);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "MCQs");
+        XLSX.writeFile(wb, "mcq_import_template.xlsx");
+      }
+
+      async exportCurrentMcqs() {
+        if (!window.XLSX) return showToast("XLSX library not loaded.", "error");
+        const [snap, solSnap] = await Promise.all([
+          getDocs(query(collection(db, "mcqs"), limit(1000))),
+          getDocs(query(collection(db, "mcqSolutions"), limit(1000)))
+        ]);
+        const sols = new Map(solSnap.docs.map((d) => [d.id, d.data()]));
+        const data = snap.docs.map((d) => {
+          const m = d.data();
+          const o = Array.isArray(m.options) ? { A: m.options[0], B: m.options[1], C: m.options[2], D: m.options[3] } : (m.options || {});
+          const sol = sols.get(d.id) || {};
+          return {
+            id: d.id,
+            subjectId: m.subjectId || "",
+            categoryId: m.categoryId || "",
+            question: m.question || "",
+            optionA: o.A || "",
+            optionB: o.B || "",
+            optionC: o.C || "",
+            optionD: o.D || "",
+            correctOption: sol.correctAnswer || m.correctOption || "",
+            difficulty: m.difficulty || "medium",
+            explanation: sol.explanation ?? m.explanation ?? "",
+            ebookId: m.ebookId || ""
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "MCQs_Export");
+        XLSX.writeFile(wb, "examcraft_mcqs_export.xlsx");
+        showToast(`Exported ${data.length} MCQs.`, "success");
+      }
+
+      async handleFile(file) {
+        if (!file || !window.XLSX) return;
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+        this.rows = raw.map((r, idx) => ({
+          rowNum: idx + 2,
+          subjectId: String(r.subjectId || "").trim(),
+          categoryId: String(r.categoryId || "").trim(),
+          question: String(r.question || "").trim(),
+          optionA: String(r.optionA || "").trim(),
+          optionB: String(r.optionB || "").trim(),
+          optionC: String(r.optionC || "").trim(),
+          optionD: String(r.optionD || "").trim(),
+          correctOption: String(r.correctOption || "").trim().toUpperCase(),
+          difficulty: String(r.difficulty || "medium").trim().toLowerCase(),
+          explanation: String(r.explanation || "").trim(),
+          ebookId: String(r.ebookId || "").trim()
+        }));
+
+        this.validateAll();
+        this.renderAll();
+      }
+
+      validateAll() {
+        this.errorsByRow.clear();
+        for (const row of this.rows) {
+          const issues = [];
+          if (!row.question) issues.push("Missing question");
+          if (!this.subjectIds.has(row.subjectId)) issues.push("Unknown subjectId");
+          if (row.categoryId && !this.categoryIds.has(row.categoryId)) issues.push("Unknown categoryId");
+          if (!row.optionA || !row.optionB || !row.optionC || !row.optionD) issues.push("All 4 options (A-D) required");
+          if (!VALID_ANSWERS.has(row.correctOption)) issues.push("correctOption must be A, B, C, or D");
+          if (!VALID_DIFFS.has(row.difficulty)) issues.push("Invalid difficulty level");
+          if (issues.length) this.errorsByRow.set(row.rowNum, issues);
+        }
+      }
+
+      renderAll() {
+        const total = this.rows.length;
+        const invalid = this.errorsByRow.size;
+        const valid = Math.max(0, total - invalid);
+
+        document.getElementById("import-summary").innerHTML = `
+          <span>Total Rows: <strong>${total}</strong></span>
+          <span>Valid: <strong id="valid-count">${valid}</strong></span>
+          <span>Invalid: <strong id="invalid-count">${invalid}</strong></span>
+        `;
+        const importBtn = document.getElementById("import-valid-btn");
+        if (importBtn) {
+          importBtn.textContent = `Import Valid Rows (${valid})`;
+          importBtn.disabled = valid === 0;
+        }
+        document.getElementById("revalidate-btn").disabled = total === 0;
+
+        this.renderErrorTable();
+        this.renderRowsTable();
+      }
+
+      renderErrorTable() {
+        const tbody = document.getElementById("validation-errors-tbody");
+        if (!tbody) return;
+        if (!this.rows.length) {
+          tbody.innerHTML = `<tr><td colspan="3" class="text-muted">Upload an .xlsx, .xls, or .csv file to inspect validation errors.</td></tr>`;
+          return;
+        }
+        if (!this.errorsByRow.size) {
+          tbody.innerHTML = `<tr><td colspan="3" class="text-success">All ${this.rows.length} rows passed validation.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = [...this.errorsByRow.entries()].map(([rowNum, issues]) => {
+          const row = this.rows.find((r) => r.rowNum === rowNum);
+          return `
+            <tr>
+              <td><strong>#${rowNum}</strong></td>
+              <td>${escapeHTML((row?.question || "").slice(0, 70) || "(empty)")}</td>
+              <td><span class="badge status-inactive">${escapeHTML(issues.join(" • "))}</span></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      renderRowsTable() {
+        const tbody = document.getElementById("import-rows-tbody");
+        if (!tbody) return;
+        const onlyInvalid = Boolean(document.getElementById("show-only-invalid")?.checked);
+        const visible = this.rows.filter((r) => !onlyInvalid || this.errorsByRow.has(r.rowNum));
+
+        if (!visible.length) {
+          tbody.innerHTML = `<tr><td colspan="12" class="text-muted">${this.rows.length ? "No invalid rows left to edit." : "No rows loaded."}</td></tr>`;
+          return;
+        }
+
+        const fields = ["subjectId", "categoryId", "question", "optionA", "optionB", "optionC", "optionD", "correctOption", "difficulty"];
+        tbody.innerHTML = visible.map((r) => {
+          const isErr = this.errorsByRow.has(r.rowNum);
+          const cells = fields.map((f) => `
+            <td contenteditable="true" class="inline-cell ${isErr && !r[f] ? "cell-error" : ""}" data-row="${r.rowNum}" data-field="${f}">${escapeHTML(r[f])}</td>
+          `).join("");
+          return `
+            <tr class="${isErr ? "row-invalid" : ""}">
+              <td>${r.rowNum}</td>
+              ${cells}
+              <td><span class="badge ${isErr ? "status-inactive" : "status-active"}">${isErr ? "Invalid" : "Valid"}</span></td>
+              <td><button type="button" class="btn btn-danger btn-sm remove-row-btn" data-row="${r.rowNum}">✕</button></td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll(".inline-cell").forEach((cell) => {
+          cell.addEventListener("blur", () => {
+            const rowNum = Number(cell.dataset.row);
+            const field = cell.dataset.field;
+            const target = this.rows.find((r) => r.rowNum === rowNum);
+            if (!target) return;
+            const val = cell.textContent.trim();
+            target[field] = field === "correctOption" ? val.toUpperCase() : field === "difficulty" ? val.toLowerCase() : val;
+            this.validateAll();
+            this.renderAll();
+          });
+        });
+
+        tbody.querySelectorAll(".remove-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rowNum = Number(btn.dataset.row);
+            this.rows = this.rows.filter((r) => r.rowNum !== rowNum);
+            this.validateAll();
+            this.renderAll();
+          });
+        });
+      }
+
+      async importValidRows() {
+        const validRows = this.rows.filter((r) => !this.errorsByRow.has(r.rowNum));
+        if (!validRows.length) return;
+        // 2 writes per row (public MCQ + private solution); 200 rows stay far under the batch limit
+        for (let i = 0; i < validRows.length; i += 200) {
+          const batch = writeBatch(db);
+          validRows.slice(i, i + 200).forEach((r) => {
+            const ref = doc(collection(db, "mcqs"));
+            batch.set(ref, {
+              subjectId: r.subjectId,
+              categoryId: r.categoryId,
+              question: r.question,
+              options: { A: r.optionA, B: r.optionB, C: r.optionC, D: r.optionD },
+              difficulty: r.difficulty,
+              ebookId: r.ebookId,
+              status: "published",
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.set(doc(db, "mcqSolutions", ref.id), {
+              mcqId: ref.id,
+              correctAnswer: r.correctOption,
+              explanation: r.explanation,
+              updatedAt: serverTimestamp()
+            });
+          });
+          await batch.commit();
+        }
+        showToast(`Imported ${validRows.length} MCQs into Firestore.`, "success");
+        this.rows = this.rows.filter((r) => this.errorsByRow.has(r.rowNum));
+        this.validateAll();
+        this.renderAll();
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new ImportExportUI().init();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item active">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Leaderboard</strong></nav></div>
+      <div class="topbar-right">
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Student Leaderboard</h1>
+          <p class="text-muted">Ranked by best score, then average accuracy across submitted mock tests.</p>
+        </div>
+        <select id="lb-pattern-filter" class="search-input">
+          <option value="">All Exam Patterns</option>
+          <option value="SSC CHSL">SSC CHSL</option>
+          <option value="SSC CGL">SSC CGL</option>
+          <option value="RRB NTPC">RRB NTPC</option>
+          <option value="ADRE">ADRE</option>
+          <option value="KAAC">KAAC</option>
+          <option value="General Competitive Exams">General Competitive Exams</option>
+          <option value="Custom Mock Tests">Custom Mock Tests</option>
+        </select>
+      </section>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Rank</th><th>Student</th><th>Attempts</th><th>Best Score</th><th>Avg Score</th><th>Avg Accuracy</th></tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { collection, getDocs, query, limit } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { escapeHTML } from "../js/utilities.js";
+
+    class AdminLeaderboard {
+      constructor() {
+        this.users = new Map();
+        this.attempts = [];
+      }
+
+      async init() {
+        const [uSnap, aSnap, tSnap] = await Promise.all([
+          getDocs(query(collection(db, "users"), limit(500))),
+          getDocs(query(collection(db, "testAttempts"), limit(1000))),
+          getDocs(query(collection(db, "mockTests"), limit(300)))
+        ]);
+        this.examTypes = new Map(tSnap.docs.map((d) => [d.id, d.data().examType || ""]));
+        this.users = new Map(uSnap.docs.map((d) => [d.id, d.data().name || d.data().displayName || d.data().email || d.id]));
+        this.attempts = aSnap.docs.map((d) => ({ ...d.data(), examType: this.examTypes.get(d.data().examId) || d.data().examType || "" }));
+        document.getElementById("lb-pattern-filter")?.addEventListener("change", () => this.render());
+        this.render();
+      }
+
+      render() {
+        const tbody = document.getElementById("leaderboard-tbody");
+        if (!tbody) return;
+        const pattern = document.getElementById("lb-pattern-filter")?.value || "";
+        const filtered = this.attempts.filter((a) => !pattern || a.examType === pattern);
+
+        const stats = new Map();
+        for (const a of filtered) {
+          if (!a.uid) continue;
+          const s = stats.get(a.uid) || { uid: a.uid, count: 0, scoreSum: 0, best: -Infinity, accSum: 0 };
+          const score = Number(a.score ?? 0);
+          s.count += 1;
+          s.scoreSum += score;
+          s.best = Math.max(s.best, score);
+          s.accSum += Number(a.accuracy ?? 0);
+          stats.set(a.uid, s);
+        }
+
+        const ranked = [...stats.values()].sort((a, b) => (b.best - a.best) || ((b.accSum / b.count) - (a.accSum / a.count)));
+        tbody.innerHTML = ranked.length
+          ? ranked.map((r, i) => `
+              <tr>
+                <td><strong>#${i + 1}</strong></td>
+                <td>${escapeHTML(this.users.get(r.uid) || r.uid)}</td>
+                <td>${r.count}</td>
+                <td><strong>${r.best.toFixed(2)}</strong></td>
+                <td>${(r.scoreSum / r.count).toFixed(2)}</td>
+                <td>${Math.round(r.accSum / r.count)}%</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="6" class="text-muted">No attempts available for leaderboard ranking.</td></tr>`;
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new AdminLeaderboard().init();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Tests & CBT Exam — ExamCraft</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/student.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./practice.html" class="nav-item">Practice</a>
+      <a href="./mock-tests.html" class="nav-item active">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./profile.html" class="nav-item">Profile</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Student</span> / <strong>CBT Exam</strong></nav></div>
+      <div class="topbar-right">
+        <span id="exam-timer" class="badge hidden">00:00</span>
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Student</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./profile.html">My Profile</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section id="exam-lobby">
+        <section class="page-header">
+          <div>
+            <h1>Mock Tests</h1>
+            <p class="text-muted">Filter by exam pattern and launch timed CBT attempts.</p>
+          </div>
+          <select id="student-exam-filter" class="search-input">
+            <option value="">All Exam Patterns</option>
+            <option value="SSC CHSL">SSC CHSL</option>
+            <option value="SSC CGL">SSC CGL</option>
+            <option value="RRB NTPC">RRB NTPC</option>
+            <option value="ADRE">ADRE</option>
+            <option value="KAAC">KAAC</option>
+            <option value="General Competitive Exams">General Competitive Exams</option>
+            <option value="Custom Mock Tests">Custom Mock Tests</option>
+          </select>
+        </section>
+        <section id="student-mock-tests-grid" class="card-grid"></section>
+      </section>
+
+      <section id="exam-runner" class="hidden">
+        <div class="exam-layout">
+          <div class="card">
+            <div class="form-row between">
+              <strong id="exam-title">Exam</strong>
+              <span id="exam-q-counter" class="text-muted">Question 1 / 1</span>
+            </div>
+            <div id="exam-question-box" class="mt-4"></div>
+            <div class="header-actions mt-6">
+              <button type="button" id="exam-prev-btn" class="btn btn-secondary">Previous</button>
+              <button type="button" id="exam-clear-btn" class="btn btn-ghost">Clear Response</button>
+              <button type="button" id="exam-review-btn" class="btn btn-ghost">Mark for Review</button>
+              <button type="button" id="exam-next-btn" class="btn btn-secondary">Next</button>
+              <button type="button" id="exam-submit-btn" class="btn btn-primary">Submit Exam</button>
+            </div>
+          </div>
+
+          <aside class="card">
+            <h3>Question Palette</h3>
+            <div id="exam-palette" class="palette-grid mt-2"></div>
+            <div class="meta-row mt-4">
+              <span>Answered</span>
+              <span>Review</span>
+              <span>Unanswered</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="exam-result" class="card hidden"></section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { MockTestsController } from "../js/mock-tests.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { ExamEngine } from "../js/exam-engine.js";
+    import { db, auth } from "../js/firebase-config.js";
+    import { collection, doc, getDoc, getDocs, query, where, documentId } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { confirmDialog, escapeHTML, showToast } from "../js/utilities.js";
+
+    const toMs = (v) => (v?.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : null);
+    const LETTERS = ["A", "B", "C", "D"];
+
+    function optionsOf(q) {
+      const o = q.options;
+      if (Array.isArray(o)) return { A: o[0], B: o[1], C: o[2], D: o[3] };
+      return o || {};
+    }
+
+    class CbtRunner {
+      constructor(examId, customDurationMin) {
+        this.examId = examId;
+        this.customDurationMin = customDurationMin;
+        this.exam = null;
+        this.engine = null;
+      }
+
+      async start() {
+        const uid = auth.currentUser?.uid;
+        const snap = await getDoc(doc(db, "mockTests", this.examId));
+        if (!snap.exists()) return this.stop("Mock test not found.");
+        this.exam = { id: snap.id, ...snap.data() };
+
+        const now = Date.now();
+        const startMs = toMs(this.exam.startDate);
+        const endMs = toMs(this.exam.endDate);
+        if (startMs && now < startMs) return this.stop(`This test opens on ${new Date(startMs).toLocaleString()}.`);
+        if (endMs && now > endMs) return this.stop("This test is closed.");
+
+        const done = await getDoc(doc(db, "testAttempts", `${uid}_${this.examId}`));
+        if (done.exists()) return this.stop("You have already submitted this test. Open Results to review it.");
+
+        const qIds = (this.exam.questionIds || []).slice(0, 150);
+        if (!qIds.length) return this.stop("This mock test has no questions.");
+
+        const chunks = [];
+        for (let i = 0; i < qIds.length; i += 30) chunks.push(qIds.slice(i, i + 30));
+        const snaps = await Promise.all(chunks.map((ids) =>
+          getDocs(query(collection(db, "mcqs"), where("status", "==", "published"), where(documentId(), "in", ids)))
+        ));
+        const byId = new Map();
+        snaps.forEach((s) => s.forEach((d) => byId.set(d.id, { id: d.id, ...d.data() })));
+        const questions = qIds.map((id) => byId.get(id)).filter(Boolean);
+        if (!questions.length) return this.stop("No published questions are available for this test.");
+        if (questions.length < qIds.length) showToast(`${qIds.length - questions.length} unpublished question(s) were skipped.`, "warning");
+
+        const custom = this.exam.allowCustomTimer && this.customDurationMin > 0
+          ? Math.min(300, Math.max(5, this.customDurationMin)) : 0;
+        const mins = custom || Number(this.exam.durationMinutes || 60);
+
+        this.engine = new ExamEngine({
+          examId: this.examId,
+          questions,
+          durationMinutes: mins,
+          allowPause: Boolean(this.exam.allowPause),
+          marksPerQuestion: Number(this.exam.totalMarks || questions.length) / questions.length,
+          negativeMarks: Number(this.exam.negativeMarks || 0),
+          examTitle: this.exam.title || "",
+          examType: this.exam.examType || "",
+          onTick: (rem, text) => {
+            const el = document.getElementById("exam-timer");
+            if (el) el.textContent = text;
+          },
+          onSubmitComplete: (r) => this.showResult(r)
+        });
+        this.engine.init();
+
+        document.getElementById("exam-lobby")?.classList.add("hidden");
+        document.getElementById("exam-runner")?.classList.remove("hidden");
+        document.getElementById("exam-title").textContent = this.exam.title || "CBT Exam";
+        document.getElementById("exam-timer")?.classList.remove("hidden");
+        window.addEventListener("beforeunload", (e) => {
+          if (!this.engine.submitted) { e.preventDefault(); e.returnValue = ""; }
+        });
+        this.bindControls();
+        this.render();
+      }
+
+      stop(message) {
+        showToast(message, "warning");
+        const lobby = document.getElementById("exam-lobby");
+        if (lobby) lobby.innerHTML = `<div class="card"><p>${escapeHTML(message)}</p><div class="header-actions mt-4"><a class="btn btn-primary" href="./results.html">Results</a><a class="btn btn-secondary" href="./exam.html">Mock Tests</a></div></div>`;
+      }
+
+      get current() {
+        return this.engine.questions[this.engine.currentIndex];
+      }
+
+      bindControls() {
+        const e = this.engine;
+        const go = (i) => { e.goTo(i); this.render(); };
+        document.getElementById("exam-prev-btn")?.addEventListener("click", () => go(e.currentIndex - 1));
+        document.getElementById("exam-next-btn")?.addEventListener("click", () => go(e.currentIndex + 1));
+        document.getElementById("exam-clear-btn")?.addEventListener("click", () => { e.clearResponse(this.current.id); this.render(); });
+        document.getElementById("exam-review-btn")?.addEventListener("click", () => {
+          const id = this.current.id;
+          e.reviewFlags[id] = !e.reviewFlags[id];
+          e.persist();
+          this.render();
+        });
+        document.getElementById("exam-submit-btn")?.addEventListener("click", async () => {
+          const answered = Object.keys(e.answers).length;
+          const ok = await confirmDialog({ title: "Submit exam?", message: `Answered ${answered} of ${e.questions.length}.`, confirmText: "Submit" });
+          if (ok) await e.submitExam(false).catch(() => {});
+        });
+      }
+
+      render() {
+        const e = this.engine;
+        const q = this.current;
+        const o = optionsOf(q);
+        const chosen = e.answers[q.id] || "";
+        document.getElementById("exam-q-counter").textContent = `Question ${e.currentIndex + 1} / ${e.questions.length}`;
+        const box = document.getElementById("exam-question-box");
+        box.innerHTML = `
+          <p class="question-text">${escapeHTML(q.question || "")}</p>
+          <div class="options-list mt-4">
+            ${LETTERS.map((k) => `
+              <label class="option-card ${chosen === k ? "selected" : ""}">
+                <input type="radio" name="exam-opt" value="${k}" ${chosen === k ? "checked" : ""} />
+                <span><strong>${k}.</strong> ${escapeHTML(o[k] || "")}</span>
+              </label>`).join("")}
+          </div>`;
+        box.querySelectorAll('input[name="exam-opt"]').forEach((input) => {
+          input.addEventListener("change", () => { e.selectOption(q.id, input.value); this.render(); });
+        });
+        document.getElementById("exam-review-btn").textContent = e.reviewFlags[q.id] ? "Unmark Review" : "Mark for Review";
+
+        const pal = document.getElementById("exam-palette");
+        pal.innerHTML = e.questions.map((x, i) => {
+          const s = e.getQuestionStatus(x.id);
+          const cls = s === "answered" ? "palette-answered" : s === "marked" || s === "answered_marked" ? "palette-review" : "palette-idle";
+          return `<button type="button" class="palette-btn ${cls} ${i === e.currentIndex ? "active" : ""}" data-idx="${i}">${i + 1}</button>`;
+        }).join("");
+        pal.querySelectorAll(".palette-btn").forEach((b) => b.addEventListener("click", () => { e.goTo(Number(b.dataset.idx)); this.render(); }));
+      }
+
+      showResult({ attemptId, score, accuracy, percentage }) {
+        document.getElementById("exam-runner")?.classList.add("hidden");
+        document.getElementById("exam-timer")?.classList.add("hidden");
+        const res = document.getElementById("exam-result");
+        res.classList.remove("hidden");
+        res.innerHTML = `
+          <h2>Exam Submitted</h2>
+          <div class="meta-row mt-4">
+            <span>Score: <strong>${Number(score).toFixed(2)}</strong></span>
+            <span>Accuracy: <strong>${accuracy}%</strong></span>
+            <span>Percentage: <strong>${percentage}%</strong></span>
+          </div>
+          <div class="header-actions mt-6">
+            <a href="./results.html" class="btn btn-primary">View Results History</a>
+            <a href="./exam.html" class="btn btn-secondary">Back to Mock Tests</a>
+          </div>`;
+        showToast("Attempt recorded.", "success");
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["student", "admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "student" }).init();
+        const params = new URLSearchParams(window.location.search);
+        const examId = params.get("examId");
+        if (examId) {
+          await new CbtRunner(examId, Number(params.get("duration") || 0)).start().catch((err) => {
+            console.error(err);
+            showToast("Could not start this exam.", "error");
+          });
+        } else {
+          await new MockTestsController({ mode: "student" }).init();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

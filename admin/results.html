@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Results & Attempts — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item active">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Results</strong></nav></div>
+      <div class="topbar-right">
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Results & Attempt Audit</h1>
+          <p class="text-muted">Inspect student CBT attempts, filter by exam pattern, export CSV reports, or remove invalid entries.</p>
+        </div>
+        <div class="header-actions">
+          <select id="admin-results-pattern" class="search-input">
+            <option value="">All Exam Patterns</option>
+            <option value="SSC CHSL">SSC CHSL</option>
+            <option value="SSC CGL">SSC CGL</option>
+            <option value="RRB NTPC">RRB NTPC</option>
+            <option value="ADRE">ADRE</option>
+            <option value="KAAC">KAAC</option>
+            <option value="General Competitive Exams">General Competitive Exams</option>
+            <option value="Custom Mock Tests">Custom Mock Tests</option>
+          </select>
+          <input type="search" id="admin-results-search" class="search-input" placeholder="Search student or exam..." />
+          <button type="button" id="admin-results-csv" class="btn btn-secondary">Export CSV</button>
+        </div>
+      </section>
+
+      <section class="admin-summary-strip">
+        <article class="card kpi-card">
+          <span class="text-muted">Total Attempts</span>
+          <strong id="adm-kpi-attempts" class="kpi-value">0</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="text-muted">Average Score</span>
+          <strong id="adm-kpi-avg-score" class="kpi-value">0.00</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="text-muted">Average Accuracy</span>
+          <strong id="adm-kpi-avg-acc" class="kpi-value">0%</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="text-muted">Auto-Submitted</span>
+          <strong id="adm-kpi-auto" class="kpi-value">0</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Exam</th>
+                <th>Pattern</th>
+                <th>Score</th>
+                <th>Accuracy</th>
+                <th>Correct / Wrong / Skip</th>
+                <th>Time</th>
+                <th>Mode</th>
+                <th>Submitted</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-results-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db } from "../js/firebase-config.js";
+    import { collection, doc, getDocs, deleteDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { confirmDialog, escapeHTML, showToast } from "../js/utilities.js";
+
+    function formatDate(ts) {
+      if (!ts) return "—";
+      const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+      return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function formatDuration(sec = 0) {
+      const s = Math.max(0, Number(sec || 0));
+      return `${Math.floor(s / 60)}m ${s % 60}s`;
+    }
+
+    class AdminResultsView {
+      constructor() {
+        this.users = new Map();
+        this.attempts = [];
+      }
+
+      async init() {
+        await this.load();
+        document.getElementById("admin-results-pattern")?.addEventListener("change", () => this.render());
+        document.getElementById("admin-results-search")?.addEventListener("input", () => this.render());
+        document.getElementById("admin-results-csv")?.addEventListener("click", () => this.exportCsv());
+        this.render();
+      }
+
+      async load() {
+        const [uSnap, aSnap, tSnap] = await Promise.all([
+          getDocs(query(collection(db, "users"), limit(500))),
+          getDocs(query(collection(db, "testAttempts"), orderBy("submittedAt", "desc"), limit(500))),
+          getDocs(query(collection(db, "mockTests"), limit(300)))
+        ]);
+        this.users = new Map(
+          uSnap.docs.map((d) => [d.id, { name: d.data().name || d.data().displayName || "Student", email: d.data().email || "" }])
+        );
+        const tests = new Map(tSnap.docs.map((d) => [d.id, d.data()]));
+        this.attempts = aSnap.docs.map((d) => {
+          const x = d.data();
+          const t = tests.get(x.examId) || {};
+          return {
+            id: d.id, ...x,
+            wrong: x.incorrect ?? x.wrong ?? 0,
+            skipped: x.unattempted ?? x.skipped ?? 0,
+            examTitle: x.examTitle || t.title || x.examId || "Mock Test",
+            examType: x.examType || t.examType || ""
+          };
+        });
+      }
+
+      getFiltered() {
+        const pattern = document.getElementById("admin-results-pattern")?.value || "";
+        const q = (document.getElementById("admin-results-search")?.value || "").trim().toLowerCase();
+        return this.attempts.filter((a) => {
+          if (pattern && a.examType !== pattern) return false;
+          const u = this.users.get(a.uid) || {};
+          if (q && !`${u.name || ""} ${u.email || ""} ${a.examTitle || ""}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      render() {
+        const rows = this.getFiltered();
+        const n = rows.length;
+        const avg = (key) => (n ? rows.reduce((sum, r) => sum + Number(r[key] || 0), 0) / n : 0);
+        document.getElementById("adm-kpi-attempts").textContent = String(n);
+        document.getElementById("adm-kpi-avg-score").textContent = avg("score").toFixed(2);
+        document.getElementById("adm-kpi-avg-acc").textContent = `${Math.round(avg("accuracy"))}%`;
+        document.getElementById("adm-kpi-auto").textContent = String(rows.filter((r) => r.autoSubmitted).length);
+
+        const tbody = document.getElementById("admin-results-tbody");
+        tbody.innerHTML = n
+          ? rows.map((r) => {
+              const u = this.users.get(r.uid) || { name: "Unknown", email: "" };
+              return `
+                <tr>
+                  <td><strong>${escapeHTML(u.name)}</strong><div class="text-muted">${escapeHTML(u.email)}</div></td>
+                  <td>${escapeHTML(r.examTitle)}</td>
+                  <td><span class="badge">${escapeHTML(r.examType || "CBT")}</span></td>
+                  <td><strong>${Number(r.score ?? 0).toFixed(2)}</strong></td>
+                  <td>${Number(r.accuracy ?? 0)}%</td>
+                  <td>${Number(r.correct ?? 0)} / ${Number(r.wrong)} / ${Number(r.skipped)}</td>
+                  <td>${formatDuration(r.timeTakenSec)}</td>
+                  <td>${r.autoSubmitted ? "Auto-submit" : "Manual"}</td>
+                  <td>${formatDate(r.submittedAt)}</td>
+                  <td class="actions-cell"><button type="button" class="btn btn-danger btn-sm del-attempt" data-id="${escapeHTML(r.id)}">Delete</button></td>
+                </tr>`;
+            }).join("")
+          : `<tr><td colspan="10" class="text-muted">No attempts found.</td></tr>`;
+        tbody.querySelectorAll(".del-attempt").forEach((b) => b.addEventListener("click", () => this.removeAttempt(b.dataset.id)));
+      }
+
+      async removeAttempt(id) {
+        const ok = await confirmDialog({
+          title: "Delete attempt?",
+          message: "The attempt is removed and the student can take this test again. Their leaderboard points are not changed.",
+          confirmText: "Delete",
+          danger: true
+        });
+        if (!ok) return;
+        await deleteDoc(doc(db, "testAttempts", id));
+        showToast("Attempt deleted.", "success");
+        await this.load();
+        this.render();
+      }
+
+      exportCsv() {
+        const rows = this.getFiltered();
+        if (!rows.length) return showToast("No attempts to export.", "warning");
+        const headers = ["student", "email", "examTitle", "examType", "score", "accuracy", "correct", "wrong", "skipped", "timeTakenSec", "autoSubmitted"];
+        const lines = [headers.join(","), ...rows.map((r) => {
+          const u = this.users.get(r.uid) || {};
+          const rec = { ...r, student: u.name || "", email: u.email || "" };
+          return headers.map((h) => `"${String(rec[h] ?? "").replace(/"/g, '""')}"`).join(",");
+        })];
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "examcraft_attempts.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new AdminResultsView().init();
+      }
+    });
+  </script>
+</body>
+</html>
