@@ -32,20 +32,12 @@ button.alt{background:var(--plum)}img.ph{width:100%;border-radius:14px}
 </style></head><body><main id="app">Loading…</main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,writeBatch,updateDoc,deleteDoc,collection,getDocs,serverTimestamp,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// 1) PASTE YOUR FIREBASE CONFIG AND ADMIN GMAIL HERE
-const config={ apiKey: "AIzaSyAyBFnxao7vTRoQhqRsGxIYUuDO8RhxEWg",
-  authDomain: "lo-kachelang.firebaseapp.com",
-  projectId: "lo-kachelang",
-  storageBucket: "lo-kachelang.firebasestorage.app",
-  messagingSenderId: "601609226207",
-  appId: "1:601609226207:web:858e9248ca135acf2d666a",
-  measurementId: "G-G83F4JFL3K"};
-const ADMIN="karbiytff@gmail.com";
+// No sign-in, so only the project ID is needed
+const config={projectId:"lo-kachelang"};
 
-const fb=initializeApp(config),db=getFirestore(fb),auth=getAuth(fb),app=document.getElementById('app');
+const fb=initializeApp(config),db=getFirestore(fb),app=document.getElementById('app');
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const show=(...n)=>app.replaceChildren(...n);
 const linkFor=id=>location.origin+location.pathname+'#/w/'+id;
@@ -79,8 +71,8 @@ function wishForm(done){
       const d=Object.fromEntries(new FormData(f)),files=[...f.photos.files];
       if(files.length>10)throw new Error('Choose 10 photos or fewer.');
       const photos=[];for(const x of files)photos.push(await shrink(x));
-      const id=newId(),u=auth.currentUser;
-      await save('wishes',id,{name:d.name,from:d.from,note:d.note,uid:u.uid,email:u.email},photos);
+      const id=newId();
+      await save('wishes',id,{name:d.name,from:d.from,note:d.note},photos);
       f.reset();done(id,d.name);
     }catch(err){alert('Could not save. '+err.message)}
     b.disabled=false;
@@ -88,49 +80,25 @@ function wishForm(done){
   return f;
 }
 
-const isGoogle=async u=>!!u&&(await u.getIdTokenResult()).signInProvider==='google.com'&&u.email.endsWith('@gmail.com');
-const signIn=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert(e.message));
-const outButton=()=>el('button',{className:'alt',textContent:'Sign out',onclick:()=>signOut(auth)});
+const saved=()=>{try{return JSON.parse(localStorage.getItem('links'))||[]}catch{return[]}};
+const remember=(id,name)=>{try{localStorage.setItem('links',JSON.stringify([{id,name},...saved()]))}catch{}};
 
 function linkBox(id,name){
   const url=linkFor(id),text=`A birthday surprise for ${name}: ${url}`;
   return el('div',{className:'card'},el('b',{textContent:'Surprise for '+name}),el('p',{textContent:url}),
     el('button',{textContent:'Copy link',onclick:()=>navigator.clipboard.writeText(url)}),
     el('a',{className:'btn',target:'_blank',textContent:'Share on WhatsApp',href:'https://wa.me/?text='+encodeURIComponent(text)}),
-    el('a',{className:'btn',target:'_blank',textContent:'Email it to me',href:'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(auth.currentUser.email)+'&su='+encodeURIComponent('Birthday surprise link')+'&body='+encodeURIComponent(text)}));
+    el('a',{className:'btn',target:'_blank',textContent:'Send by Gmail',href:'https://mail.google.com/mail/?view=cm&fs=1&su='+encodeURIComponent('Birthday surprise')+'&body='+encodeURIComponent(text)}));
 }
-async function removeWish(id,count){
-  const b=writeBatch(db);
-  for(let i=0;i<count;i++)b.delete(doc(db,'wishes',id,'photos',String(i)));
-  b.delete(doc(db,'wishes',id));await b.commit();
-}
-async function listLinks(box,q){
-  const snap=await getDocs(q),grid=el('div',{className:'grid'});
-  snap.forEach(x=>{const w=x.data(),card=linkBox(x.id,w.name);
-    card.append(el('p',{textContent:'By '+w.email}),el('button',{className:'alt',textContent:'Delete',onclick:async()=>{
-      if(confirm('Delete this surprise?')){await removeWish(x.id,w.count);card.remove()}}}));
-    grid.append(card)});
-  box.replaceChildren(grid);
-}
-
-async function home(){
-  const u=auth.currentUser,title=el('h1',{textContent:'🎂 Make their birthday a surprise'});
-  if(!await isGoogle(u))return show(title,el('p',{textContent:'Sign in with your Gmail to create a free surprise link.'}),
-    el('button',{textContent:'Sign in with Google',onclick:signIn}));
-  const out=el('div'),mine=el('div'),q=query(collection(db,'wishes'),where('uid','==',u.uid));
-  show(title,el('p',{textContent:'Signed in as '+u.email}),outButton(),
-    wishForm((id,name)=>{out.replaceChildren(linkBox(id,name));listLinks(mine,q)}),out,
-    el('h2',{textContent:'My links'}),mine);
-  await listLinks(mine,q);
-}
-
-async function admin(){
-  const u=auth.currentUser;
-  if(!await isGoogle(u)||u.email!==ADMIN)return show(el('h1',{textContent:'Admin sign in'}),
-    el('button',{textContent:'Sign in with Google',onclick:signIn}),...(u?[el('p',{textContent:u.email+' is not the admin.'}),outButton()]:[]));
-  const box=el('div');
-  show(el('h1',{textContent:'All surprises'}),outButton(),box);
-  await listLinks(box,collection(db,'wishes'));
+function home(){
+  const mine=el('div',{className:'grid'});
+  const list=()=>mine.replaceChildren(...saved().map(x=>linkBox(x.id,x.name)));
+  const out=el('div');
+  show(el('h1',{textContent:'🎂 Make their birthday a surprise'}),
+    el('p',{textContent:'Free for everyone. Add your memories and get a link.'}),
+    wishForm((id,name)=>{remember(id,name);out.replaceChildren(linkBox(id,name));list()}),out,
+    el('h2',{textContent:'Links made on this device'}),mine);
+  list();
 }
 
 function gallery(srcs){
@@ -184,11 +152,9 @@ async function surprise(id){
 
 function route(){
   const h=location.hash;
-  const p=h.startsWith('#/w/')?surprise(h.slice(4)):h==='#/admin'?admin():home();
+  const p=h.startsWith('#/w/')?surprise(h.slice(4)):home();
   p?.catch(e=>show(el('p',{textContent:'Something went wrong: '+e.message})));
 }
 addEventListener('hashchange',route);
-const isWish=()=>location.hash.startsWith('#/w/');
-onAuthStateChanged(auth,()=>{if(!isWish())route()});
-if(isWish())route();
+route();
 </script></body></html>
