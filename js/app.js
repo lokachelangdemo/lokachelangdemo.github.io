@@ -2,7 +2,7 @@ import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, addDoc, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, orderBy, limit, where, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const ADMIN_UIDS = ["PASTE_YOUR_ADMIN_UID_HERE"]; // Replace with your own Firebase Authentication UID.
+const ADMIN_UIDS = ["967rvzeBKkUJ9leq8jfUv5gbIJI3"]; // Replace with your own Firebase Authentication UID.
 const TOPICS = [
  ["Number Series","Find the rule connecting numbers.","01"],["Alphabet Series","Discover letter positions and sequences.","AB"],
  ["Coding–Decoding","Understand how words or letters are transformed.","↔"],["Direction Sense","Track turns, distance, and final position.","↑"],
