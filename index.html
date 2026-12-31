@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10152a">
+  <title>RailPrep — RRB NTPC Reasoning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">R</span><span>Rail<span class="brand-accent">Prep</span><small>RRB NTPC • REASONING</small></span></a>
+    <div class="top-actions">
+      <span id="connectionLabel" class="connection"><i></i> Firebase ready</span>
+      <button id="logoutBtn" class="btn btn-ghost hidden">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="authView" class="auth-layout">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT STOP: SUCCESS</div>
+        <h1>Think sharper.<br><span>Score higher.</span></h1>
+        <p class="hero-sub">A focused reasoning practice room for your RRB NTPC Undergraduate preparation. Learn the pattern, practise with purpose, and track your progress.</p>
+        <div class="hero-stats"><div><b>7</b><span>Reasoning topics</span></div><div><b>24/7</b><span>Practice access</span></div><div><b>100%</b><span>Focus on you</span></div></div>
+      </div>
+      <div class="auth-card glass">
+        <div class="auth-tabs"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div>
+        <div class="auth-heading"><h2 id="authTitle">Welcome back</h2><p id="authSubtitle">Continue your preparation journey.</p></div>
+        <form id="authForm">
+          <label id="nameWrap" class="field hidden">Full name<input id="authName" type="text" placeholder="Your name" autocomplete="name"></label>
+          <label class="field">Email address<input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+          <label class="field">Password<input id="authPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="current-password" required></label>
+          <button id="authSubmit" class="btn btn-primary btn-wide" type="submit">Sign in <span>→</span></button>
+        </form>
+        <button id="resetBtn" class="text-btn">Forgot password?</button>
+        <p id="authMessage" class="message" aria-live="polite"></p>
+        <div class="secure-note">🔒 Secure sign-in powered by Firebase Authentication</div>
+      </div>
+    </section>
+
+    <section id="appView" class="app-layout hidden">
+      <aside class="sidebar glass">
+        <div class="side-user"><div id="avatar" class="avatar">S</div><div><b id="sideName">Student</b><small>RRB NTPC Aspirant</small></div></div>
+        <div class="side-label">STUDY SPACE</div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+          <button class="nav-item" data-view="practice"><span>✎</span> Practice</button>
+          <button class="nav-item" data-view="learn"><span>◈</span> Learn the pattern</button>
+          <button class="nav-item" data-view="mock"><span>◷</span> Mock test</button>
+          <button class="nav-item" data-view="leaderboard"><span>♛</span> Leaderboard <em>LIVE</em></button>
+          <button class="nav-item" data-view="history"><span>▤</span> My results</button>
+        </nav>
+        <div class="side-bottom"><div class="goal-card"><span>DAILY REMINDER</span><b>Small steps add up.</b><p>Stay consistent. Your future self will thank you.</p></div><small>RAILPREP • BUILD 1.0</small></div>
+      </aside>
+
+      <section class="content-area">
+        <div class="welcome-row"><div><div class="eyebrow">YOUR PREPARATION HUB</div><h1 id="pageTitle">Good to see you.</h1><p id="pageSubtitle">Let's make today's practice count.</p></div><div class="date-pill" id="todayDate"></div></div>
+
+        <section id="overviewPanel" class="panel">
+          <div class="metric-grid">
+            <article class="metric-card"><span class="metric-icon purple">✎</span><small>Questions attempted</small><strong id="metricAttempted">0</strong><span class="metric-foot">Keep building your streak</span></article>
+            <article class="metric-card"><span class="metric-icon green">✓</span><small>Correct answers</small><strong id="metricCorrect">0</strong><span class="metric-foot">Accuracy matters</span></article>
+            <article class="metric-card"><span class="metric-icon orange">◎</span><small>Accuracy</small><strong id="metricAccuracy">0%</strong><span class="metric-foot">Across your attempts</span></article>
+            <article class="metric-card"><span class="metric-icon blue">♛</span><small>Leaderboard points</small><strong id="metricPoints">0</strong><span class="metric-foot">Practice points</span></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="section-card"><div class="section-head"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Reasoning practice</h2></div><span class="topic-count">7 TOPICS</span></div><div id="topicCards" class="topic-grid"></div></article>
+            <article class="section-card quick-card"><span class="eyebrow">YOUR NEXT MOVE</span><h2>One question at a time.</h2><p>Build confidence by understanding the logic behind every answer.</p><button class="btn btn-primary" data-go="practice">Start practising →</button><div class="quote-mark">“</div></article>
+          </div>
+          <article class="section-card recent-card"><div class="section-head"><h2>Recent activity</h2><button class="text-btn" data-go="history">View all →</button></div><div id="recentActivity" class="empty-state">Your completed practice sessions will appear here.</div></article>
+        </section>
+
+        <section id="practicePanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">CHOOSE YOUR TOPIC</span><h2>Practice by chapter</h2></div><span class="topic-count">TEXT-ONLY MCQs</span></div><div id="practiceTopics" class="topic-grid"></div></div>
+          <div id="questionArea" class="section-card question-card hidden"></div>
+        </section>
+
+        <section id="learnPanel" class="panel hidden">
+          <div class="section-card"><span class="eyebrow">UNDERSTAND BEFORE YOU ATTEMPT</span><h2>Learn the pattern</h2><p class="muted">Short concept notes to help you recognize common reasoning patterns.</p><div id="learnTopics" class="learn-list"></div></div>
+        </section>
+
+        <section id="mockPanel" class="panel hidden">
+          <div class="section-card mock-intro"><span class="eyebrow">TEST YOUR READINESS</span><h2>Reasoning mini mock</h2><p class="muted">A timed 10-question practice test. Each correct answer earns 10 points; each wrong answer carries a ⅓-mark penalty in the score summary.</p><div class="mock-meta"><span>◷ 12 minutes</span><span>▤ 10 questions</span><span>✦ 10 points / correct</span></div><button id="startMockBtn" class="btn btn-primary">Start mock test →</button></div>
+          <div id="mockArea" class="section-card question-card hidden"></div>
+        </section>
+
+        <section id="leaderboardPanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">THE PRACTICE COMMUNITY</span><h2>Leaderboard</h2><p class="muted">See how your practice points compare with other students.</p></div><span class="live-pill"><i></i> ALL-TIME</span></div><div id="leaderboardContent"></div><p class="fine-print">Competition works best when everyone plays fairly. This starter version uses client-submitted practice scores; see README for leaderboard security limitations.</p></div>
+        </section>
+
+        <section id="historyPanel" class="panel hidden">
+          <div class="section-card"><span class="eyebrow">YOUR LEARNING JOURNEY</span><h2>My results</h2><div id="historyContent" class="empty-state">No results yet. Complete a practice set to see your progress.</div></div>
+        </section>
+
+        <section id="adminPanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">CONTENT CONTROL</span><h2>Admin question studio</h2></div><span class="admin-badge">ADMIN</span></div>
+            <form id="questionForm" class="admin-form">
+              <label class="field">Topic<select id="qTopic" required></select></label>
+              <label class="field">Difficulty<select id="qDifficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+              <label class="field full">Question<textarea id="qText" rows="3" required placeholder="Type your question here..."></textarea></label>
+              <label class="field">Option A<input id="optA" required></label><label class="field">Option B<input id="optB" required></label>
+              <label class="field">Option C<input id="optC" required></label><label class="field">Option D<input id="optD" required></label>
+              <label class="field">Correct option<select id="qAnswer"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+              <label class="field full">Step-by-step explanation<textarea id="qExplanation" rows="3" required></textarea></label>
+              <label class="field full">Quick tip (optional)<input id="qTip" placeholder="A useful shortcut or reminder"></label>
+              <button class="btn btn-primary" type="submit">Publish question +</button>
+            </form><p id="adminMessage" class="message"></p>
+            <div class="section-head admin-question-head"><h2>Published questions</h2><span id="adminQuestionCount" class="topic-count">0 QUESTIONS</span></div><div id="adminQuestionList"></div>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <footer>© 2026 RailPrep <span>Made for focused RRB NTPC preparation.</span></footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
