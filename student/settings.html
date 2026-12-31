@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — ExamCraft</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/student.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./practice.html" class="nav-item">Practice</a>
+      <a href="./mock-tests.html" class="nav-item">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./profile.html" class="nav-item">Profile</a>
+      <a href="./settings.html" class="nav-item active">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Student</span> / <strong>Settings</strong></nav></div>
+      <div class="topbar-right">
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Student</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./profile.html">My Profile</a>
+            <a href="./settings.html">Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Student Settings</h1>
+          <p class="text-muted">Manage appearance, reader density, notifications, and offline cache controls.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Appearance & Study Preferences</h3>
+        <form id="student-settings-form">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="st-theme">Color Theme</label>
+              <select id="st-theme" name="theme">
+                <option value="blue">Ocean Blue</option><option value="green">Green</option><option value="light">Light</option><option value="dark">Dark</option><option value="grey">Grey</option><option value="colorful">Colorful</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="st-density">Layout Density</label>
+              <select id="st-density" name="density">
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </div>
+          </div>
+          <div class="header-actions mt-4">
+            <label class="checkbox-label"><input type="checkbox" name="showExplanations" checked /> Show instant explanations in practice</label>
+            <label class="checkbox-label"><input type="checkbox" name="notifyNewContent" checked /> Notify on new e-books and mock tests</label>
+          </div>
+          <div class="header-actions mt-6">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <button type="button" id="clear-sw-cache-btn" class="btn btn-ghost">Clear Offline Cache</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    import { db, auth } from "../js/firebase-config.js";
+    import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { showToast } from "../js/utilities.js";
+
+    const THEME_KEY = "examcraft_theme";
+
+    requireAuth({
+      allowedRoles: ["student", "admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "student" }).init();
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
+
+        const form = document.getElementById("student-settings-form");
+        const snap = await getDoc(doc(db, "users", uid));
+        const prefs = snap.exists() ? (snap.data().preferences || {}) : {};
+
+        const theme = prefs.theme || localStorage.getItem(THEME_KEY) || "blue";
+        const density = prefs.density || "comfortable";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.density = density;
+        form.elements.theme.value = theme;
+        form.elements.density.value = density;
+        form.elements.showExplanations.checked = prefs.showExplanations !== false;
+        form.elements.notifyNewContent.checked = prefs.notifyNewContent !== false;
+
+        form.elements.theme.addEventListener("change", (e) => {
+          document.documentElement.dataset.theme = e.target.value;
+          localStorage.setItem(THEME_KEY, e.target.value);
+        });
+
+        form.elements.density.addEventListener("change", (e) => {
+          document.documentElement.dataset.density = e.target.value;
+        });
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget.elements;
+          const nextPrefs = {
+            theme: f.theme.value,
+            density: f.density.value,
+            showExplanations: Boolean(f.showExplanations.checked),
+            notifyNewContent: Boolean(f.notifyNewContent.checked)
+          };
+          localStorage.setItem(THEME_KEY, nextPrefs.theme);
+          await setDoc(doc(db, "users", uid), { preferences: nextPrefs, updatedAt: serverTimestamp() }, { merge: true });
+          showToast("Settings saved.", "success");
+        });
+
+        document.getElementById("clear-sw-cache-btn")?.addEventListener("click", async () => {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          showToast("Offline cache cleared. Reloading...", "info");
+          setTimeout(() => window.location.reload(), 500);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

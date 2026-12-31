@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Tests — ExamCraft Admin</title>
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/themes.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title" data-site-name>ExamCraft Admin</span>
+      <button type="button" id="sidebar-toggle" class="btn-icon" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html" class="nav-item">Dashboard</a>
+      <a href="./students.html" class="nav-item">Students</a>
+      <a href="./subjects.html" class="nav-item">Subjects</a>
+      <a href="./categories.html" class="nav-item">Categories</a>
+      <a href="./ebooks.html" class="nav-item">E-books</a>
+      <a href="./mcqs.html" class="nav-item">MCQs</a>
+      <a href="./import-export.html" class="nav-item">Excel Import / Export</a>
+      <a href="./mock-tests.html" class="nav-item active">Mock Tests</a>
+      <a href="./results.html" class="nav-item">Results</a>
+      <a href="./leaderboard.html" class="nav-item">Leaderboard</a>
+      <a href="./settings.html" class="nav-item">Settings</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left"><nav class="breadcrumb"><span>Admin</span> / <strong>Mock Tests</strong></nav></div>
+      <div class="topbar-right">
+        <span class="notif-wrap"><button type="button" id="notif-btn" class="btn-icon">🔔 <span class="badge-dot" id="notif-count">0</span></button><div id="notifications-panel" class="notifications-panel"></div></span>
+        <div class="profile-menu">
+          <button type="button" id="profile-menu-btn" class="profile-trigger">
+            <img src="../assets/images/default-avatar.png" alt="Avatar" data-user-avatar />
+            <span data-user-name>Admin</span>
+          </button>
+          <div id="profile-dropdown" class="dropdown-menu">
+            <a href="./settings.html">Site Settings</a>
+            <button type="button" id="logout-btn" class="danger">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <h1>Mock Test Builder</h1>
+          <p class="text-muted">Configure CBT exam presets, difficulty distributions, schedules, and question pools.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Create / Edit Mock Test</h3>
+        <form id="mock-test-form">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="mock-title">Title *</label>
+              <input id="mock-title" name="title" required placeholder="SSC CHSL Tier-1 Full Mock #1" />
+            </div>
+            <div class="form-group">
+              <label for="mock-pattern-preset">Exam Pattern Preset</label>
+              <select id="mock-pattern-preset" name="examType">
+                <option value="SSC CHSL">SSC CHSL</option>
+                <option value="SSC CGL">SSC CGL</option>
+                <option value="RRB NTPC">RRB NTPC</option>
+                <option value="ADRE">ADRE</option>
+                <option value="KAAC">KAAC</option>
+                <option value="General Competitive Exams">General Competitive Exams</option>
+                <option value="Custom Mock Tests" selected>Custom Mock Tests</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mock-duration">Duration (minutes)</label>
+              <input id="mock-duration" name="durationMinutes" type="number" min="5" value="60" />
+            </div>
+            <div class="form-group">
+              <label for="mock-total-q">Target Questions</label>
+              <input id="mock-total-q" name="totalQuestions" type="number" min="1" value="50" />
+            </div>
+            <div class="form-group">
+              <label for="mock-total-marks">Total Marks</label>
+              <input id="mock-total-marks" name="totalMarks" type="number" min="1" step="0.5" value="100" />
+            </div>
+            <div class="form-group">
+              <label for="mock-neg">Negative Marking (per wrong answer)</label>
+              <input id="mock-neg" name="negativeMarks" type="number" min="0" step="0.01" value="0.25" />
+            </div>
+            <div class="form-group">
+              <label for="mock-start">Start Date & Time</label>
+              <input id="mock-start" name="startDate" type="datetime-local" />
+            </div>
+            <div class="form-group">
+              <label for="mock-end">End Date & Time</label>
+              <input id="mock-end" name="endDate" type="datetime-local" />
+            </div>
+            <div class="form-group">
+              <label for="mock-availability">Availability</label>
+              <select id="mock-availability" name="availability">
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <div class="header-actions mt-4">
+                <label class="checkbox-label"><input type="checkbox" name="allowPause" /> Allow Pause</label>
+                <label class="checkbox-label"><input type="checkbox" name="allowCustomTimer" /> Custom Student Timer</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mock-desc">Description</label>
+            <textarea id="mock-desc" name="description" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="mock-instructions">Exam Instructions</label>
+            <textarea id="mock-instructions" name="instructions" rows="2" placeholder="Read all instructions before starting..."></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Subjects</label>
+              <div id="mock-subject-checks" class="checklist-scroll"></div>
+            </div>
+            <div class="form-group">
+              <label>Categories</label>
+              <div id="mock-category-checks" class="checklist-scroll"></div>
+            </div>
+          </div>
+
+          <fieldset class="card mt-4">
+            <legend>Difficulty Distribution & Auto-Select</legend>
+            <div class="form-grid-2">
+              <div class="form-group"><label for="dist-easy">Easy</label><input id="dist-easy" name="dist_easy" type="number" min="0" value="0" /></div>
+              <div class="form-group"><label for="dist-easy-medium">Easy-Medium</label><input id="dist-easy-medium" name="dist_easy-medium" type="number" min="0" value="0" /></div>
+              <div class="form-group"><label for="dist-medium">Medium</label><input id="dist-medium" name="dist_medium" type="number" min="0" value="0" /></div>
+              <div class="form-group"><label for="dist-medium-hard">Medium-Hard</label><input id="dist-medium-hard" name="dist_medium-hard" type="number" min="0" value="0" /></div>
+              <div class="form-group"><label for="dist-hard">Hard</label><input id="dist-hard" name="dist_hard" type="number" min="0" value="0" /></div>
+              <div class="form-group flex-end">
+                <button type="button" id="mock-auto-select-btn" class="btn btn-secondary">Auto-Select Matching MCQs</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-group mt-4">
+            <label>Selected Question Pool</label>
+            <div id="mock-question-picker" class="checklist-scroll"></div>
+          </div>
+
+          <div class="header-actions mt-4">
+            <button type="submit" class="btn btn-primary">Save Mock Test</button>
+            <button type="button" id="mock-cancel-edit" class="btn btn-secondary hidden">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card mt-6">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Title</th><th>Pattern</th><th>Questions</th><th>Duration</th><th>Negative</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="mock-tests-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast-container" class="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from "../js/guards.js";
+    import { MockTestsController } from "../js/mock-tests.js";
+    import { NotificationCenter } from "../js/notifications.js";
+    requireAuth({
+      allowedRoles: ["admin"],
+      onReady: async () => {
+        await new NotificationCenter({ role: "admin" }).init();
+        await new MockTestsController({ mode: "admin" }).init();
+      }
+    });
+  </script>
+</body>
+</html>
