@@ -1,340 +1,124 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>A New Year letter</title>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Marcellus&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#3b1c46,#0e1238 50%,#03040f);color:#fbeedb;font-family:Marcellus,Georgia,serif}
-canvas{position:fixed;inset:0}
-.ui{position:fixed;left:0;right:0;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 18px #ff9d4d}
-#count{top:12%;font-size:clamp(1.8rem,9vw,3rem);font-variant-numeric:tabular-nums}
-#for{top:calc(12% + 4rem);font:2rem 'Great Vibes',cursive}
-#title{top:7%;font:clamp(2.6rem,12vw,5rem) 'Great Vibes',cursive;color:#ffe2a6}
-#letter{top:57%;bottom:64px;width:min(92%,560px);margin:auto;overflow-y:auto;pointer-events:auto;visibility:hidden;font:1.55rem/1.5 'Great Vibes',cursive;text-shadow:0 1px 8px #000;overflow-wrap:break-word}
-#letter p{opacity:0;white-space:pre-wrap;min-height:.8em}
-#setup{position:fixed;inset:0;overflow-y:auto;background:#070819f2;z-index:5;padding:24px 16px}
-form{max-width:420px;margin:auto;display:grid;gap:14px}
-h1{font:400 2.8rem 'Great Vibes',cursive;color:#ffd28a;text-align:center}
-label{display:grid;gap:6px}
-input,textarea{width:100%;font:16px system-ui,sans-serif;color:#fff;background:#171a3a;border:1px solid #454a7c;border-radius:8px;padding:11px}
-button{font:1.05rem Marcellus,serif;background:#b3122f;color:#fff;border:1px solid #ffb36b;border-radius:30px;padding:13px 20px;cursor:pointer}
-:focus-visible{outline:2px solid #ffd28a;outline-offset:2px}
-#bar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:10px;display:none;gap:8px;z-index:3}
-#bar button{font-size:.9rem;padding:8px 14px;background:#0008}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10152a">
+  <title>RailPrep — RRB NTPC Reasoning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="ui" id="count"></div>
-<div class="ui" id="for"></div>
-<div class="ui" id="title">To 2027, Together</div>
-<div class="ui" id="letter"></div>
-<div id="bar"><button id="mute">Mute sound</button><button id="replay">Replay</button></div>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">R</span><span>Rail<span class="brand-accent">Prep</span><small>RRB NTPC • REASONING</small></span></a>
+    <div class="top-actions">
+      <span id="connectionLabel" class="connection"><i></i> Firebase ready</span>
+      <button id="logoutBtn" class="btn btn-ghost hidden">Sign out</button>
+    </div>
+  </header>
 
-<div id="setup">
-<form id="form">
-  <h1>Write a New Year letter</h1>
-  <label>Recipient's name<input id="to" required maxlength="30" placeholder="Bacchu"></label>
-  <label>Your name<input id="from" required maxlength="30"></label>
-  <label>Your letter<textarea id="msg" rows="6" required maxlength="600">Happy New Year!
-May 2027 bring you good health, quiet joys and every dream you have been holding on to.
-Thank you for being in my life.</textarea></label>
-  <label>Photo<input id="photo" type="file" accept="image/*"></label>
-  <button>Generate &amp; Start Experience</button>
-</form>
-</div>
+  <main>
+    <section id="authView" class="auth-layout">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT STOP: SUCCESS</div>
+        <h1>Think sharper.<br><span>Score higher.</span></h1>
+        <p class="hero-sub">A focused reasoning practice room for your RRB NTPC Undergraduate preparation. Learn the pattern, practise with purpose, and track your progress.</p>
+        <div class="hero-stats"><div><b>7</b><span>Reasoning topics</span></div><div><b>24/7</b><span>Practice access</span></div><div><b>100%</b><span>Focus on you</span></div></div>
+      </div>
+      <div class="auth-card glass">
+        <div class="auth-tabs"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div>
+        <div class="auth-heading"><h2 id="authTitle">Welcome back</h2><p id="authSubtitle">Continue your preparation journey.</p></div>
+        <form id="authForm">
+          <label id="nameWrap" class="field hidden">Full name<input id="authName" type="text" placeholder="Your name" autocomplete="name"></label>
+          <label class="field">Email address<input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+          <label class="field">Password<input id="authPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="current-password" required></label>
+          <button id="authSubmit" class="btn btn-primary btn-wide" type="submit">Sign in <span>→</span></button>
+        </form>
+        <button id="resetBtn" class="text-btn">Forgot password?</button>
+        <p id="authMessage" class="message" aria-live="polite"></p>
+        <div class="secure-note">🔒 Secure sign-in powered by Firebase Authentication</div>
+      </div>
+    </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script>
-const $=id=>document.getElementById(id), rnd=(a,b)=>a+Math.random()*(b-a);
+    <section id="appView" class="app-layout hidden">
+      <aside class="sidebar glass">
+        <div class="side-user"><div id="avatar" class="avatar">S</div><div><b id="sideName">Student</b><small>RRB NTPC Aspirant</small></div></div>
+        <div class="side-label">STUDY SPACE</div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+          <button class="nav-item" data-view="practice"><span>✎</span> Practice</button>
+          <button class="nav-item" data-view="learn"><span>◈</span> Learn the pattern</button>
+          <button class="nav-item" data-view="mock"><span>◷</span> Mock test</button>
+          <button class="nav-item" data-view="leaderboard"><span>♛</span> Leaderboard <em>LIVE</em></button>
+          <button class="nav-item" data-view="history"><span>▤</span> My results</button>
+        </nav>
+        <div class="side-bottom"><div class="goal-card"><span>DAILY REMINDER</span><b>Small steps add up.</b><p>Stay consistent. Your future self will thank you.</p></div><small>RAILPREP • BUILD 1.0</small></div>
+      </aside>
 
-/* ---------- Sound ---------- */
-let ac, master, noiseBuf, muted=false;
-function initAudio(){
-  const C=window.AudioContext||window.webkitAudioContext;
-  if(!C)return;
-  if(ac){ac.resume();return;}
-  ac=new C(); ac.resume();
-  master=ac.createGain(); master.connect(ac.destination);
-  noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
-  const d=noiseBuf.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  pad();
-}
-function env(t,peak,attack,dur){
-  const g=ac.createGain();
-  g.gain.setValueAtTime(.0001,t);
-  g.gain.exponentialRampToValueAtTime(peak,t+attack);
-  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  g.connect(master); return g;
-}
-function tone(freq,peak,dur,delay=0,type='sine'){
-  if(!ac)return;
-  const t=ac.currentTime+delay,o=ac.createOscillator();
-  o.type=type; o.frequency.value=freq; o.connect(env(t,peak,.01,dur));
-  o.start(t); o.stop(t+dur);
-}
-function noise(type,f1,f2,peak,dur,delay=0,attack=.005){
-  if(!ac)return;
-  const t=ac.currentTime+delay,s=ac.createBufferSource(),f=ac.createBiquadFilter();
-  s.buffer=noiseBuf; f.type=type;
-  f.frequency.setValueAtTime(f1,t); f.frequency.exponentialRampToValueAtTime(f2,t+dur);
-  s.connect(f); f.connect(env(t,peak,attack,dur)); s.start(t); s.stop(t+dur);
-}
-const tick=()=>tone(1100,.15,.09,0,'triangle');
-function chime(){
-  noise('bandpass',300,5000,.25,1.6,0,.8);
-  [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.12,2,i*.11));
-}
-function pop(){
-  tone(rnd(70,110),.3,.3);
-  noise('lowpass',3500,300,.4,.45);
-  for(let i=0;i<14;i++)noise('highpass',2500,4000,rnd(.04,.15),.03,rnd(.15,1));
-}
-function pad(){
-  const f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
-  f.type='lowpass'; f.frequency.value=700;
-  g.gain.value=0; g.gain.linearRampToValueAtTime(.09,ac.currentTime+4);
-  lfo.frequency.value=.08; lg.gain.value=300; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
-  [130.8,196,261.6,329.6,392].forEach((n,i)=>{
-    const o=ac.createOscillator(); o.type=i<2?'sine':'triangle';
-    o.frequency.value=n; o.detune.value=rnd(-7,7); o.connect(f); o.start();
-  });
-  f.connect(g); g.connect(master);
-}
+      <section class="content-area">
+        <div class="welcome-row"><div><div class="eyebrow">YOUR PREPARATION HUB</div><h1 id="pageTitle">Good to see you.</h1><p id="pageSubtitle">Let's make today's practice count.</p></div><div class="date-pill" id="todayDate"></div></div>
 
-/* ---------- Scene ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.1,200);
-function resize(){
-  renderer.setSize(innerWidth,innerHeight);
-  cam.aspect=innerWidth/innerHeight;
-  cam.position.z=Math.max(11,3/(.466*cam.aspect));
-  cam.updateProjectionMatrix();
-}
-addEventListener('resize',resize); resize();
-scene.add(new THREE.AmbientLight(0xffffff,.55));
-const light=new THREE.PointLight(0xffc48a,.8); light.position.set(2,3,6); scene.add(light);
+        <section id="overviewPanel" class="panel">
+          <div class="metric-grid">
+            <article class="metric-card"><span class="metric-icon purple">✎</span><small>Questions attempted</small><strong id="metricAttempted">0</strong><span class="metric-foot">Keep building your streak</span></article>
+            <article class="metric-card"><span class="metric-icon green">✓</span><small>Correct answers</small><strong id="metricCorrect">0</strong><span class="metric-foot">Accuracy matters</span></article>
+            <article class="metric-card"><span class="metric-icon orange">◎</span><small>Accuracy</small><strong id="metricAccuracy">0%</strong><span class="metric-foot">Across your attempts</span></article>
+            <article class="metric-card"><span class="metric-icon blue">♛</span><small>Leaderboard points</small><strong id="metricPoints">0</strong><span class="metric-foot">Practice points</span></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="section-card"><div class="section-head"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Reasoning practice</h2></div><span class="topic-count">7 TOPICS</span></div><div id="topicCards" class="topic-grid"></div></article>
+            <article class="section-card quick-card"><span class="eyebrow">YOUR NEXT MOVE</span><h2>One question at a time.</h2><p>Build confidence by understanding the logic behind every answer.</p><button class="btn btn-primary" data-go="practice">Start practising →</button><div class="quote-mark">“</div></article>
+          </div>
+          <article class="section-card recent-card"><div class="section-head"><h2>Recent activity</h2><button class="text-btn" data-go="history">View all →</button></div><div id="recentActivity" class="empty-state">Your completed practice sessions will appear here.</div></article>
+        </section>
 
-function canvasTex(w,h,draw){
-  const c=document.createElement('canvas'); c.width=w; c.height=h;
-  draw(c.getContext('2d'));
-  return new THREE.CanvasTexture(c);
-}
-const dot=canvasTex(64,64,x=>{
-  const g=x.createRadialGradient(32,32,0,32,32,32);
-  g.addColorStop(0,'#fff'); g.addColorStop(.3,'#fffa'); g.addColorStop(1,'#fff0');
-  x.fillStyle=g; x.fillRect(0,0,64,64);
-});
-function glow(color,size,opacity){
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,color,opacity,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-  s.scale.set(size,size,1); return s;
-}
-function points(arr,color,size){
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
-  return new THREE.Points(g,new THREE.PointsMaterial({color,size,map:dot,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-}
-const starPos=[];
-for(let i=0;i<700;i++)starPos.push(rnd(-40,40),rnd(-30,30),rnd(-40,-12));
-const stars=points(starPos,0xcfd8ff,.3); scene.add(stars);
+        <section id="practicePanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">CHOOSE YOUR TOPIC</span><h2>Practice by chapter</h2></div><span class="topic-count">TEXT-ONLY MCQs</span></div><div id="practiceTopics" class="topic-grid"></div></div>
+          <div id="questionArea" class="section-card question-card hidden"></div>
+        </section>
 
-/* Envelope */
-const envelope=new THREE.Group(); scene.add(envelope);
-const mat=(color,emissive)=>new THREE.MeshStandardMaterial({color,emissive,roughness:.55,side:THREE.DoubleSide});
-function shape(pts,color,z){
-  const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),mat(color,0x350208));
-  m.position.z=z; return m;
-}
-envelope.add(shape([[-2.2,-1.4],[2.2,-1.4],[2.2,1.4],[-2.2,1.4]],0x5e0715,-.15));
-envelope.add(shape([[-2.2,1.4],[0,-.15],[2.2,1.4],[2.2,-1.4],[-2.2,-1.4]],0xa50f29,.02));
-envelope.add(shape([[-2.2,-1.4],[0,.05],[2.2,-1.4]],0xbd1531,.04));
-const flap=new THREE.Group(); flap.position.set(0,1.4,.08); envelope.add(flap);
-flap.add(shape([[-2.2,0],[2.2,0],[0,-1.75]],0xd01c3a,0));
-const rose=new THREE.Group(); rose.position.set(0,-1.55,.14); flap.add(rose);
-for(let i=0;i<22;i++){
-  const a=i*2.4, r=.02+i*.018;
-  const p=new THREE.Mesh(new THREE.SphereGeometry(.1+i*.006,12,8),mat(i%2?0xff3355:0xd9143a,0x55000f));
-  p.scale.set(1,.65,.4); p.position.set(Math.cos(a)*r,Math.sin(a)*r,.16-i*.006); p.rotation.z=a+1.57;
-  rose.add(p);
-}
-const aura=glow(0xff2244,8,.45); aura.position.z=-.6; envelope.add(aura);
+        <section id="learnPanel" class="panel hidden">
+          <div class="section-card"><span class="eyebrow">UNDERSTAND BEFORE YOU ATTEMPT</span><h2>Learn the pattern</h2><p class="muted">Short concept notes to help you recognize common reasoning patterns.</p><div id="learnTopics" class="learn-list"></div></div>
+        </section>
 
-/* Photo card */
-let photoTex, card;
-function makeCard(img,name){
-  const draw=(x,w,h,label)=>{
-    x.fillStyle='#fff3dc'; x.fillRect(0,0,w,h);
-    const s=w-48, ph=label?h-130:h-48;
-    if(img){
-      const k=Math.max(s/img.width,ph/img.height), sw=s/k, sh=ph/k;
-      x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,24,24,s,ph);
-    }else{
-      x.fillStyle='#8d1530'; x.fillRect(24,24,s,ph);
-      x.fillStyle='#ffd28a'; x.textAlign='center'; x.font='150px serif'; x.fillText('2027',w/2,24+ph/2+50);
-    }
-    if(label){x.fillStyle='#8d1530'; x.textAlign='center'; x.font="60px 'Great Vibes',cursive"; x.fillText(label,w/2,h-40,s);}
-  };
-  photoTex=canvasTex(512,640,x=>draw(x,512,640));
-  const face=canvasTex(512,640,x=>draw(x,512,640,name));
-  card=new THREE.Group();
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.8,3.5),new THREE.MeshBasicMaterial({map:face,transparent:true}));
-  const halo=glow(0xffb347,6.5,.55); halo.position.z=-.2;
-  card.add(halo,m); scene.add(card);
-}
+        <section id="mockPanel" class="panel hidden">
+          <div class="section-card mock-intro"><span class="eyebrow">TEST YOUR READINESS</span><h2>Reasoning mini mock</h2><p class="muted">A timed 10-question practice test. Each correct answer earns 10 points; each wrong answer carries a ⅓-mark penalty in the score summary.</p><div class="mock-meta"><span>◷ 12 minutes</span><span>▤ 10 questions</span><span>✦ 10 points / correct</span></div><button id="startMockBtn" class="btn btn-primary">Start mock test →</button></div>
+          <div id="mockArea" class="section-card question-card hidden"></div>
+        </section>
 
-/* Lanterns */
-const basic=(o)=>new THREE.MeshBasicMaterial(Object.assign({side:THREE.DoubleSide,transparent:true},o));
-function makeLantern(tex){
-  const g=new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.25,.9,2.8,32,1,true),basic({color:0xff7a22,opacity:.85})));
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1.25,32,8,0,Math.PI*2,0,Math.PI/2),basic({color:0xffa13d,opacity:.9}));
-  dome.scale.y=.4; dome.position.y=1.4; g.add(dome);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.9,.06,8,32),basic({color:0x5a1d05}));
-  rim.rotation.x=Math.PI/2; rim.position.y=-1.4; g.add(rim);
-  if(tex)g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.27,.96,2.4,32,1,true,-.85,1.7),basic({map:tex,color:0xffe0bd,side:THREE.FrontSide})));
-  const flame=glow(0xffe08a,1.6,.95); flame.position.y=-1.2;
-  g.add(flame,glow(0xff7a22,6,.4));
-  return g;
-}
-let hero, swarm=[];
-const bursts=[];
-function burst(){
-  const w=Math.min(9,7*cam.aspect+2), pos=[], vel=[];
-  const x=rnd(-w,w)*.8, y=rnd(0,6), z=rnd(-7,-3);
-  for(let i=0;i<140;i++){
-    const v=new THREE.Vector3().randomDirection().multiplyScalar(rnd(2.5,4));
-    vel.push(v); pos.push(x,y,z);
-  }
-  const p=points(pos,new THREE.Color().setHSL(Math.random(),1,.65),.32);
-  scene.add(p); bursts.push({p,vel,life:2.2}); pop();
-}
-function drop(o){
-  scene.remove(o);
-  o.traverse(n=>{if(n.geometry&&!n.isSprite)n.geometry.dispose();if(n.material)n.material.dispose();});
-}
+        <section id="leaderboardPanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">THE PRACTICE COMMUNITY</span><h2>Leaderboard</h2><p class="muted">See how your practice points compare with other students.</p></div><span class="live-pill"><i></i> ALL-TIME</span></div><div id="leaderboardContent"></div><p class="fine-print">Competition works best when everyone plays fairly. This starter version uses client-submitted practice scores; see README for leaderboard security limitations.</p></div>
+        </section>
 
-/* ---------- Sequence ---------- */
-let data, rising=false;
-function start(){
-  gsap.globalTimeline.clear();
-  [card,hero,...swarm,...bursts.map(b=>b.p)].forEach(o=>o&&drop(o));
-  swarm=[]; bursts.length=0; hero=null; rising=false;
-  envelope.visible=true; envelope.position.set(0,0,0); flap.rotation.x=0;
-  gsap.set(['#title','#letter'],{opacity:0,visibility:'hidden'});
-  gsap.set(['#count','#for'],{opacity:1,visibility:'visible'});
-  $('for').textContent='For '+data.to;
-  makeCard(data.img,data.to);
-  card.visible=false;
+        <section id="historyPanel" class="panel hidden">
+          <div class="section-card"><span class="eyebrow">YOUR LEARNING JOURNEY</span><h2>My results</h2><div id="historyContent" class="empty-state">No results yet. Complete a practice set to see your progress.</div></div>
+        </section>
 
-  const letter=$('letter'); letter.textContent=''; letter.scrollTop=0;
-  ['Dear '+data.to+',',...data.msg.split('\n'),'With love, '+data.from].forEach(line=>{
-    const p=document.createElement('p'); p.textContent=line; letter.appendChild(p);
-  });
+        <section id="adminPanel" class="panel hidden">
+          <div class="section-card"><div class="section-head"><div><span class="eyebrow">CONTENT CONTROL</span><h2>Admin question studio</h2></div><span class="admin-badge">ADMIN</span></div>
+            <form id="questionForm" class="admin-form">
+              <label class="field">Topic<select id="qTopic" required></select></label>
+              <label class="field">Difficulty<select id="qDifficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+              <label class="field full">Question<textarea id="qText" rows="3" required placeholder="Type your question here..."></textarea></label>
+              <label class="field">Option A<input id="optA" required></label><label class="field">Option B<input id="optB" required></label>
+              <label class="field">Option C<input id="optC" required></label><label class="field">Option D<input id="optD" required></label>
+              <label class="field">Correct option<select id="qAnswer"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+              <label class="field full">Step-by-step explanation<textarea id="qExplanation" rows="3" required></textarea></label>
+              <label class="field full">Quick tip (optional)<input id="qTip" placeholder="A useful shortcut or reminder"></label>
+              <button class="btn btn-primary" type="submit">Publish question +</button>
+            </form><p id="adminMessage" class="message"></p>
+            <div class="section-head admin-question-head"><h2>Published questions</h2><span id="adminQuestionCount" class="topic-count">0 QUESTIONS</span></div><div id="adminQuestionList"></div>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <footer>© 2026 RailPrep <span>Made for focused RRB NTPC preparation.</span></footer>
 
-  for(let i=0;i<=5;i++)gsap.delayedCall(i,()=>{
-    $('count').textContent='00:00:00:0'+(5-i);
-    if(i<5)tick();
-  });
-  gsap.delayedCall(5.6,open);
-}
-function open(){
-  chime();
-  gsap.to(['#count','#for'],{opacity:0,duration:.6});
-  gsap.to(flap.rotation,{x:-Math.PI*.92,duration:1.6,ease:'power2.inOut'});
-  for(let i=0;i<16;i++)gsap.delayedCall(1+i*.45+rnd(0,.2),burst);
-  gsap.delayedCall(3,reveal);
-}
-function reveal(){
-  card.visible=true; card.position.set(0,0,-.05); card.scale.setScalar(.55);
-  const read=Math.max(9,data.msg.length/13);
-  gsap.timeline()
-    .to(card.position,{y:2.1,duration:1.4,ease:'power2.out'})
-    .to(envelope.position,{y:-12,duration:1.4,ease:'power2.in',onComplete:()=>envelope.visible=false})
-    .to(card.position,{z:.5,y:2.3,duration:1},'<')
-    .to(card.scale,{x:1,y:1,z:1,duration:1},'<')
-    .set('#letter',{opacity:1,visibility:'visible'})
-    .fromTo('#letter p',{opacity:0,y:10},{opacity:1,y:0,duration:1.2,stagger:.8})
-    .call(lanterns,null,'+='+read);
-}
-function lanterns(){
-  hero=makeLantern(photoTex); hero.position.copy(card.position); hero.scale.setScalar(.01); scene.add(hero);
-  chime();
-  gsap.to('#letter',{opacity:0,duration:1.2,onComplete:()=>$('letter').style.visibility='hidden'});
-  gsap.to(card.rotation,{y:Math.PI/2,duration:1.2,ease:'power2.in'});
-  gsap.to(card.scale,{x:.3,y:.3,z:.3,duration:1.2,onComplete:()=>card.visible=false});
-  gsap.to(hero.scale,{x:1.1,y:1.1,z:1.1,duration:2,delay:.9,ease:'back.out(1.4)'});
-  gsap.to(hero.position,{y:-.2,duration:3,delay:.9,ease:'sine.inOut'});
-  gsap.delayedCall(1.5,()=>{
-    for(let i=0;i<55;i++){
-      const l=makeLantern(); l.scale.setScalar(rnd(.1,.3));
-      l.position.set(rnd(-9,9),rnd(-22,-7),rnd(-12,-2));
-      l.userData.speed=rnd(.7,1.6); scene.add(l); swarm.push(l);
-    }
-    rising=true;
-  });
-  gsap.set('#title',{visibility:'visible'});
-  gsap.to('#title',{opacity:1,duration:2.5,delay:5});
-  for(let i=0;i<6;i++)gsap.delayedCall(5+i*.6,burst);
-}
-
-const clock=new THREE.Clock();
-(function loop(){
-  requestAnimationFrame(loop);
-  const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
-  stars.rotation.z=t*.004;
-  envelope.rotation.y=Math.sin(t*.7)*.18;
-  envelope.rotation.x=Math.sin(t*.9)*.05;
-  if(hero){hero.rotation.y=Math.sin(t*.5)*.25; hero.rotation.z=Math.sin(t*.8)*.03;}
-  if(rising)swarm.forEach(l=>{
-    l.position.y+=l.userData.speed*dt;
-    l.position.x+=Math.sin(t+l.userData.speed*9)*dt*.15;
-    if(l.position.y>12)l.position.y=-12;
-  });
-  for(let i=bursts.length-1;i>=0;i--){
-    const b=bursts[i], a=b.p.geometry.attributes.position;
-    b.vel.forEach((v,j)=>{
-      v.y-=1.6*dt; v.multiplyScalar(1-.9*dt);
-      a.setXYZ(j,a.getX(j)+v.x*dt,a.getY(j)+v.y*dt,a.getZ(j)+v.z*dt);
-    });
-    a.needsUpdate=true; b.life-=dt; b.p.material.opacity=Math.min(1,b.life);
-    if(b.life<=0){drop(b.p); bursts.splice(i,1);}
-  }
-  renderer.render(scene,cam);
-})();
-
-/* ---------- Controls ---------- */
-function loadImage(file){
-  return new Promise(res=>{
-    if(!file)return res(null);
-    const img=new Image();
-    img.onload=()=>res(img);
-    img.onerror=()=>{alert('That photo could not be read. Try a JPG or PNG. Starting without it.');res(null);};
-    img.src=URL.createObjectURL(file);
-  });
-}
-$('form').onsubmit=async e=>{
-  e.preventDefault();
-  initAudio(); // must run directly inside the tap
-  const btn=e.target.querySelector('button'); btn.disabled=true;
-  data={to:$('to').value.trim()||'friend',from:$('from').value.trim(),msg:$('msg').value.trim()};
-  data.img=await loadImage($('photo').files[0]);
-  if(document.fonts)await Promise.race([document.fonts.load("60px 'Great Vibes'"),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
-  $('setup').style.display='none'; $('bar').style.display='flex';
-  start();
-};
-$('replay').onclick=()=>{initAudio();start();};
-$('mute').onclick=()=>{
-  muted=!muted;
-  if(master)master.gain.value=muted?0:1;
-  $('mute').textContent=muted?'Turn sound on':'Mute sound';
-};
-</script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
